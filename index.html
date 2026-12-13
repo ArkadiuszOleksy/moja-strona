@@ -1,1231 +1,343 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MPH – Quiz</title>
+<meta charset="utf-8">
+<title>Tyran — jak komunikują się GUI i backend</title>
 <style>
-  :root {
-    --bg: #0f1117;
-    --surface: #1a1e2a;
-    --surface2: #222738;
-    --border: #2e3450;
-    --accent: #4f7cff;
-    --accent2: #7c5cff;
-    --green: #22c55e;
-    --green-bg: #0d2b1a;
-    --green-border: #16612e;
-    --red: #ef4444;
-    --red-bg: #2b0d0d;
-    --red-border: #7f1d1d;
-    --text: #e2e8f0;
-    --text-dim: #94a3b8;
-    --text-dimmer: #64748b;
-    --radius: 10px;
-    --radius-sm: 6px;
-  }
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { font-size: 16px; scroll-behavior: smooth; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    min-height: 100vh;
-    padding: 0 0 60px;
-  }
-
-  /* HEADER */
-  header {
-    background: linear-gradient(135deg, #1a1e2a 0%, #0f1117 100%);
-    border-bottom: 1px solid var(--border);
-    padding: 18px 20px 14px;
-    position: sticky; top: 0; z-index: 100;
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  }
-  .header-title {
-    display: flex; align-items: center; gap: 10px;
-  }
-  .shield {
-    width: 32px; height: 32px;
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border-radius: 6px 6px 10px 10px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; flex-shrink: 0;
-  }
-  header h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: .03em; }
-  header h1 span { color: var(--accent); }
-  .header-meta { font-size: .75rem; color: var(--text-dimmer); margin-top: 1px; }
-  .header-actions { display: flex; gap: 8px; flex-shrink: 0; }
-  .btn-shuffle {
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border: none; border-radius: var(--radius-sm);
-    color: #fff; font-size: .8rem; font-weight: 600;
-    padding: 8px 14px; cursor: pointer;
-    transition: opacity .15s, transform .1s;
-    white-space: nowrap; flex-shrink: 0;
-  }
-  .btn-shuffle:hover { opacity: .88; transform: translateY(-1px); }
-  .btn-shuffle:active { transform: translateY(0); }
-  .btn-revealall {
-    background: var(--surface2);
-    border: 1px solid var(--border); border-radius: var(--radius-sm);
-    color: var(--text-dim); font-size: .8rem; font-weight: 600;
-    padding: 8px 14px; cursor: pointer;
-    transition: border-color .15s, color .15s;
-    white-space: nowrap; flex-shrink: 0;
-  }
-  .btn-revealall:hover { border-color: var(--accent); color: var(--text); }
-
-  /* PROGRESS BAR */
-  .progress-bar-wrap {
-    background: var(--border); height: 3px;
-  }
-  .progress-bar-fill {
-    height: 3px;
-    background: linear-gradient(90deg, var(--accent), var(--accent2));
-    transition: width .3s;
-  }
-
-  /* MAIN */
-  main {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 24px 16px 0;
-    display: flex; flex-direction: column; gap: 28px;
-  }
-
-  /* QUESTION CARD */
-  .q-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    transition: border-color .2s;
-  }
-  .q-card.all-correct { border-color: var(--green-border); }
-
-  .q-header {
-    display: flex; align-items: flex-start; gap: 12px;
-    padding: 16px 16px 12px;
-    border-bottom: 1px solid var(--border);
-  }
-  .q-num {
-    background: linear-gradient(135deg, var(--accent), var(--accent2));
-    border-radius: 6px;
-    color: #fff; font-size: .7rem; font-weight: 700;
-    padding: 3px 7px; white-space: nowrap; flex-shrink: 0;
-    margin-top: 2px;
-  }
-  .q-text {
-    font-size: .97rem; font-weight: 500; line-height: 1.5; color: var(--text);
-  }
-  .q-badge {
-    font-size: .68rem; color: var(--text-dimmer);
-    background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 4px; padding: 2px 7px;
-    white-space: nowrap; flex-shrink: 0; margin-top: 2px;
-  }
-
-  /* IMAGE */
-  .q-image-wrap {
-    padding: 0 16px 12px;
-  }
-  .q-image-wrap img {
-    width: 100%; border-radius: var(--radius-sm);
-    border: 1px solid var(--border);
-    display: block;
-  }
-  .q-image-placeholder {
-    width: 100%; border-radius: var(--radius-sm);
-    border: 2px dashed var(--border);
-    background: var(--surface2);
-    display: flex; flex-direction: column;
-    align-items: center; justify-content: center;
-    gap: 6px; padding: 20px;
-    color: var(--text-dimmer); font-size: .8rem; text-align: center;
-  }
-  .q-image-placeholder span { font-size: 1.4rem; }
-
-  /* OPTIONS */
-  .q-options { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 7px; }
-
-  .opt {
-    display: flex; align-items: flex-start; gap: 10px;
-    background: var(--surface2);
-    border: 1.5px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 10px 12px;
-    cursor: pointer;
-    transition: border-color .15s, background .15s;
-    -webkit-tap-highlight-color: transparent;
-    user-select: none;
-  }
-  .opt:hover { border-color: var(--accent); background: #1e2436; }
-
-  .opt.correct {
-    border-color: var(--green-border) !important;
-    background: var(--green-bg) !important;
-  }
-  .opt.incorrect {
-    border-color: var(--red-border) !important;
-    background: var(--red-bg) !important;
-  }
-  /* revealed correct answer (when using show-all) */
-  .opt.reveal {
-    border-color: var(--green-border) !important;
-    background: var(--green-bg) !important;
-  }
-
-  .opt-checkbox {
-    width: 18px; height: 18px;
-    border: 2px solid var(--text-dimmer);
-    border-radius: 4px; flex-shrink: 0; margin-top: 1px;
-    display: flex; align-items: center; justify-content: center;
-    transition: border-color .15s, background .15s;
-  }
-  .opt.correct .opt-checkbox, .opt.reveal .opt-checkbox {
-    border-color: var(--green); background: var(--green);
-  }
-  .opt.incorrect .opt-checkbox {
-    border-color: var(--red); background: var(--red);
-  }
-  .opt-checkbox svg { display: none; }
-  .opt.correct .opt-checkbox svg,
-  .opt.incorrect .opt-checkbox svg,
-  .opt.reveal .opt-checkbox svg { display: block; }
-
-  .opt-label {
-    font-size: .88rem; line-height: 1.45; color: var(--text);
-    flex: 1;
-  }
-  .opt.correct .opt-label, .opt.reveal .opt-label { color: #86efac; }
-  .opt.incorrect .opt-label { color: #fca5a5; }
-
-  .opt-letter {
-    font-size: .7rem; font-weight: 700;
-    color: var(--text-dimmer);
-    background: var(--border); border-radius: 3px;
-    padding: 1px 5px; flex-shrink: 0; margin-top: 1px;
-  }
-  .opt.correct .opt-letter, .opt.reveal .opt-letter { background: #16612e; color: #86efac; }
-  .opt.incorrect .opt-letter { background: #7f1d1d; color: #fca5a5; }
-
-  /* TEXT INPUT TYPE */
-  .q-input-wrap {
-    padding: 10px 16px 14px;
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .q-input-wrap input {
-    width: 100%;
-    background: var(--surface2);
-    border: 1.5px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-size: .9rem;
-    padding: 10px 12px;
-    outline: none;
-    transition: border-color .15s;
-  }
-  .q-input-wrap input:focus { border-color: var(--accent); }
-  .q-input-wrap input::placeholder { color: var(--text-dimmer); }
-  .btn-check-answer {
-    background: var(--surface2);
-    border: 1.5px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text-dim);
-    font-size: .8rem; padding: 8px 14px;
-    cursor: pointer; transition: border-color .15s, color .15s;
-    align-self: flex-start;
-  }
-  .btn-check-answer:hover { border-color: var(--accent); color: var(--text); }
-  .correct-answer-reveal {
-    background: var(--green-bg);
-    border: 1px solid var(--green-border);
-    border-radius: var(--radius-sm);
-    color: #86efac; font-size: .85rem;
-    padding: 8px 12px; display: none;
-  }
-  .correct-answer-reveal.visible { display: block; }
-
-  /* MULTI-CORRECT NOTE */
-  .q-note {
-    padding: 0 16px 8px;
-    font-size: .73rem; color: var(--text-dimmer);
-    display: flex; align-items: center; gap: 5px;
-  }
-  .q-note::before { content: "ℹ"; color: var(--accent); }
-
-  /* MULTI FIELD */
-  .multi-field-row {
-    display: flex; align-items: center; gap: 10px;
-    margin-bottom: 6px;
-  }
-  .multi-field-label {
-    font-size: .85rem; font-weight: 700; color: var(--accent);
-    min-width: 52px; flex-shrink: 0;
-  }
-  .multi-field-input {
-    flex: 1;
-    background: var(--surface2);
-    border: 1.5px solid var(--border);
-    border-radius: var(--radius-sm);
-    color: var(--text);
-    font-size: .88rem;
-    padding: 8px 10px;
-    outline: none;
-    transition: border-color .15s;
-  }
-  .multi-field-input:focus { border-color: var(--accent); }
-  .multi-field-input::placeholder { color: var(--text-dimmer); }
-
-  /* SCORE PANEL */
-  #score-panel {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px 20px;
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    flex-wrap: wrap;
-  }
-  .score-label { font-size: .8rem; color: var(--text-dimmer); margin-bottom: 4px; }
-  .score-val { font-size: 1.5rem; font-weight: 800; }
-  .score-val.green { color: var(--green); }
-  .score-val.red { color: var(--red); }
-  .score-val.blue { color: var(--accent); }
-  .score-divider { width: 1px; height: 40px; background: var(--border); }
-
-  /* FOOTER */
-  .q-footer {
-    padding: 8px 16px 12px;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    flex-wrap: wrap;
-  }
-  .q-footer-note { font-size: .72rem; color: var(--text-dimmer); }
-  .q-footer-actions { display: flex; gap: 6px; }
-  .btn-reset-q, .btn-reveal-q {
-    font-size: .72rem; color: var(--text-dimmer);
-    background: none; border: 1px solid var(--border);
-    border-radius: 4px; padding: 3px 9px;
-    cursor: pointer; transition: border-color .15s, color .15s;
-  }
-  .btn-reset-q:hover { border-color: var(--accent); color: var(--accent); }
-  .btn-reveal-q:hover { border-color: var(--green); color: var(--green); }
-
-  @media (max-width: 600px) {
-    header { padding: 12px 12px 10px; flex-wrap: wrap; }
-    header h1 { font-size: .95rem; }
-    main { padding: 16px 10px 0; gap: 20px; }
-    .q-header { padding: 13px 12px 10px; gap: 9px; }
-    .q-text { font-size: .9rem; }
-    .opt { padding: 9px 10px; }
-    .opt-label { font-size: .84rem; }
-  }
+  :root { --bg:#14161c; --panel:#1d2029; --panel2:#262a36; --txt:#e6e8ee; --mut:#9aa1b2; --line:#2f3442;
+          --c0:#ff8a65; --c1:#4aa3ff; --c2:#f5b942; --c3:#7bd88f; --c4:#e07be0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.6 "Segoe UI",system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:20px 28px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 4px; font-size:22px; }
+  header p { margin:0; color:var(--mut); }
+  .tabs { display:flex; gap:8px; padding:14px 28px 0; flex-wrap:wrap; }
+  .tabs button { background:var(--panel); color:var(--txt); border:1px solid var(--line); border-radius:8px 8px 0 0;
+                 padding:9px 16px; cursor:pointer; font:inherit; }
+  .tabs button.on { background:var(--panel2); border-bottom-color:var(--panel2); font-weight:600; }
+  main { margin:0 28px 40px; background:var(--panel2); border:1px solid var(--line); border-radius:0 8px 8px 8px; padding:20px; }
+  .view { display:none; } .view.on { display:block; }
+  .intro { background:var(--panel); border-left:4px solid var(--c1); padding:10px 16px; border-radius:6px; margin:0 0 16px; }
+  .lanes { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px; }
+  .lanes div { background:var(--panel); padding:8px 6px; border-radius:6px; text-align:center; font-weight:600; font-size:13px;
+               border-top:3px solid currentColor; }
+  .lanes small { display:block; font-weight:400; color:var(--mut); font-size:11.5px; }
+  .row { position:relative; margin:6px 0; padding-bottom:14px; cursor:pointer; }
+  .row .ln { position:absolute; bottom:4px; height:2px; background:currentColor; opacity:.7; }
+  .row .head { position:absolute; bottom:0; border:5px solid transparent; }
+  .row .head.r { border-left:9px solid currentColor; border-right:0; }
+  .row .head.l { border-right:9px solid currentColor; border-left:0; }
+  .row .pill { position:relative; transform:translateX(-50%); width:fit-content; max-width:46%; text-align:center;
+               font-size:12.5px; line-height:1.3; padding:4px 10px; border-radius:14px; border:1.5px solid currentColor;
+               background:var(--panel2); color:inherit; }
+  .row .pill b { color:currentColor; margin-right:4px; }
+  .row:hover .pill { background:#383e50; }
+  .back .pill { border-style:dashed; }
+  .cards { margin-top:26px; }
+  .cards h2 { font-size:17px; margin:0 0 4px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--cc,#888); border-radius:8px;
+          padding:14px 18px; margin:14px 0; scroll-margin-top:12px; }
+  .card.flash { outline:2px solid #ffd479; }
+  .card h3 { margin:0 0 2px; font-size:16px; }
+  .card .where { color:var(--mut); font-size:13px; margin-bottom:8px; }
+  .card .where b { color:#ffd479; }
+  .card dl { margin:0; }
+  .card dt { font-weight:700; color:var(--cc,#aaa); font-size:12.5px; text-transform:uppercase; letter-spacing:.04em; margin-top:10px; }
+  .card dd { margin:2px 0 0; }
+  pre { background:#0e1016; border:1px solid var(--line); border-radius:6px; padding:10px 12px; overflow:auto;
+        font:13px/1.5 Consolas,monospace; color:#d6deff; margin:4px 0 0; }
+  code { background:#0e1016; padding:1px 6px; border-radius:4px; color:#ffd479; font:13px Consolas,monospace; }
+  table { border-collapse:collapse; width:100%; margin-top:6px; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-size:12.5px; }
+  td.n { white-space:nowrap; color:#ffd479; font-family:Consolas,monospace; font-size:13px; }
+  .box { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px 18px; margin:14px 0; }
+  .hint { color:var(--mut); font-size:13.5px; margin:0 0 12px; }
 </style>
 </head>
 <body>
-
 <header>
-  <div class="header-title">
-    <div class="shield">⚖️</div>
-    <div>
-      <h1>MPH <span>Quiz</span></h1>
-      <div class="header-meta">Międzynarodowe Prawo Humanitarne · <span id="q-count">0</span> pytań</div>
-    </div>
-  </div>
-  <div class="header-actions">
-    <button class="btn-revealall" onclick="toggleRevealAll()" id="btn-revealall">👁 Pokaż odpowiedzi</button>
-    <button class="btn-shuffle" onclick="shuffleAll()">🔀 Losuj kolejność</button>
-  </div>
+  <h1>Algorytm tyrana — jak GUI rozmawia z backendem</h1>
+  <p>Diagram pokazuje kolejność wywołań. Pod nim każdy krok ma opis: <b>po co</b> jest, <b>co się dzieje</b> i <b>kod</b>. Kliknij krok na diagramie, żeby przeskoczyć do jego opisu. Linie odpowiadają stanowi repozytorium z dnia wygenerowania.</p>
 </header>
-<div class="progress-bar-wrap">
-  <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
-</div>
-
-<main id="main-container">
-  <div id="score-panel">
-    <div>
-      <div class="score-label">Poprawne</div>
-      <div class="score-val green" id="sc-correct">0</div>
-    </div>
-    <div class="score-divider"></div>
-    <div>
-      <div class="score-label">Błędne</div>
-      <div class="score-val red" id="sc-wrong">0</div>
-    </div>
-    <div class="score-divider"></div>
-    <div>
-      <div class="score-label">Pytań łącznie</div>
-      <div class="score-val blue" id="sc-total">0</div>
-    </div>
-    <div class="score-divider"></div>
-    <div>
-      <div class="score-label">Ukończone</div>
-      <div class="score-val" id="sc-done" style="color:var(--text-dim)">0 / 0</div>
-    </div>
-  </div>
-</main>
+<div class="tabs" id="tabs"></div>
+<main id="main"></main>
 
 <script>
-// ===================== DATA =====================
-const RAW_QUESTIONS = [
-  // ===== ZESTAW ABCD z kluczem (strony 5-10 PDF) =====
-  { id: 1, text: "Mocarstwo opiekuńcze to:", opts: [
-    { t: "Państwo niebiorące udziału w walce, sprawujące nadzór nad walczącymi w zakresie przestrzegania prawa wojennego", c: true },
-    { t: "Państwo biorące udział w walce", c: false },
-    { t: "ONZ", c: false },
-  ]},
-  { id: 2, text: "Osobami, które nie korzystają z ochrony MPH są:", opts: [
-    { t: "Szpiedzy", c: true },
-    { t: "Ranni powstańcy", c: false },
-    { t: "Lekarze i duchowni", c: false },
-  ]},
-  { id: 3, text: "Obiektem cywilnym zgodnie z Konwencjami Genewskimi z 1949 r. i protokołami z 1977 r. jest:", opts: [
-    { t: "Obiekt, który ze względu na swoje przeznaczenie może przynieść określone korzyści", c: false },
-    { t: "Obiekt niebędący celem wojskowym", c: true },
-    { t: "Obiekt, który wojsko zajęło dla zbudowania linii obronnych", c: false },
-  ]},
-  { id: 4, text: "Kombatantem jest:", opts: [
-    { t: "Walczący najemnik", c: false },
-    { t: "Lekarz w szpitalu", c: false },
-    { t: "Żołnierz zwiadowca", c: true },
-  ]},
-  { id: 5, text: "Blulandia zaatakowała Westlandię. Westlandia przystąpiła do obrony. Jakie konwencje prawa międzynarodowego będą miały zastosowanie do oceny postępowania stron konfliktu?", opts: [
-    { t: "Konwencje genewskie z 1949 r. oraz I i II protokoły dodatkowe", c: false },
-    { t: "Konwencje genewskie z 1949 r. oraz I protokół dodatkowy z 1977 r.", c: true },
-    { t: "Konwencje genewskie z 1949 r. oraz 2 protokoły", c: false },
-  ]},
-  { id: 6, text: "Do ochrony powstańców w wojnach domowych zastosowanie mają:", opts: [
-    { t: "Konwencja genewska", c: false },
-    { t: "Prawo wewnętrzne oraz II protokół dodatkowy z 1977 r.", c: true },
-    { t: "Prawo wewnętrzne oraz konwencje", c: false },
-  ]},
-  { id: 7, text: "Ofiarami wojen zgodnie z konwencjami są:", opts: [
-    { t: "Ranni i chorzy, rozbitkowie morscy, jeńcy wojenni, osoby cywilne", c: true },
-    { t: "Ranni i chorzy, zmarli żołnierze, cywile", c: false },
-    { t: "Osoby zabite, ranni i chorzy na skutek działań wojennych", c: false },
-  ]},
-  { id: 8, text: "Zbrodnia wojenna jest to:", opts: [
-    { t: "Zbrodnia popełniona w czasie trwania wojny", c: false },
-    { t: "Pogwałcenie praw i zwyczajów wojny", c: true },
-    { t: "Złamanie norm prawa konfliktów zbrojnych", c: false },
-  ]},
-  { id: 9, text: "Zbrodnia przeciwko ludzkości polega na:", opts: [
-    { t: "Popełnieniu zabójstwa z zamiarem zniszczenia", c: false },
-    { t: "Popełnieniu zabójstw w ramach rozległego lub systematycznego, świadomego ataku skierowanego przeciwko ludności cywilnej", c: true },
-    { t: "Popełnieniu czynów mających na celu doprowadzenie do eksterminacji", c: false },
-  ]},
-  { id: 10, text: "Ludobójstwo polega na:", opts: [
-    { t: "Popełnieniu zabójstw z zamiarem zniszczenia w całości lub części grupy narodowej, etnicznej, rasowej albo religijnej", c: true },
-    { t: "Popełnieniu zabójstwa w ramach rozległego, świadomego ataku skierowanego przeciwko ludności cywilnej", c: false },
-    { t: "Popełnieniu czynów mających na celu doprowadzenie do eksterminacji", c: false },
-  ]},
-  { id: 11, text: "Ochronny znak obrony cywilnej:", opts: [
-    { t: "Czerwony krzyż, półksiężyc lub kryształ", c: false },
-    { t: "Litery PG lub PW", c: false },
-    { t: "Ciemnoniebieski trójkąt na pomarańczowym tle", c: true },
-  ]},
-  { id: 12, text: "Represalia to:", opts: [
-    { t: "Odwet za atak na własne wojska", c: false },
-    { t: "Naruszenie prawa wojennego przez przeciwnika", c: false },
-    { t: "Naruszenie prawa wojennego w celu zmuszenia nieprzyjaciela, by zaprzestał jego łamania", c: true },
-  ]},
-  { id: 13, text: "Pułapką może być:", opts: [
-    { t: "Organizowanie zasadzki", c: true },
-    { t: "Udawanie, że posiada się status chroniony i wprowadzanie przez to w błąd przeciwnika", c: false },
-    { t: "Podejście do przeciwnika w jego przebraniu", c: false },
-  ]},
-  { id: 14, text: "Użycie napalmu jest przykładem:", opts: [
-    { t: "Wiarołomstwa", c: false },
-    { t: "Pułapki wojennej", c: false },
-    { t: "Zakazanej metody prowadzenia działań wojennych", c: true },
-  ]},
-  { id: 15, text: "Obiekt zawierający niebezpieczne siły to na przykład:", opts: [
-    { t: "Ładunek z bombą kasetową", c: false },
-    { t: "Elektrownia atomowa", c: true },
-    { t: "Most na Wiśle", c: false },
-  ]},
-  { id: 16, text: "Rozróżnianie celów oznacza konieczność:", opts: [
-    { t: "Odróżniania ludności cywilnej od kombatantów", c: false },
-    { t: "Odróżniania dóbr o charakterze cywilnym od celów wojskowych", c: false },
-    { t: "Odróżniania ludności cywilnej od kombatantów oraz dóbr o charakterze cywilnym od celów wojskowych i kierowania operacji jedynie przeciwko celom wojskowym", c: true },
-  ]},
-  { id: 17, text: "Zasada proporcjonalności w prowadzeniu ataków oznacza:", opts: [
-    { t: "Używanie broni i uzbrojenia w takim zakresie i natężeniu, żeby nie spowodować niezamierzonych strat w ludności cywilnej", c: true },
-    { t: "Używanie broni i uzbrojenia proporcjonalnie do zaangażowania przeciwnika", c: false },
-    { t: "Używanie swoich sił w taki sposób, by osiągnąć cel operacji", c: false },
-  ]},
-  { id: 18, text: "Jeniec wojenny jest zobowiązany podać następujące informacje:", opts: [
-    { t: "Imię i nazwisko, numer jednostki wojskowej, datę urodzenia i numer książeczki wojskowej", c: false },
-    { t: "Imię i nazwisko, datę urodzenia i numer książeczki wojskowej", c: false },
-    { t: "Imię i nazwisko, datę urodzenia, stopień wojskowy i numer książeczki wojskowej", c: true },
-  ]},
-  { id: 19, text: "Do pracy nie można zmusić jeńców, którzy są:", opts: [
-    { t: "Oficerami", c: true },
-    { t: "Szeregowymi i podoficerami", c: false },
-    { t: "Szeregowymi", c: false },
-  ]},
-  { id: 20, text: "Udana ucieczka jeńca wojennego to ucieczka, w której:", opts: [
-    { t: "Uciekł z obozu i został złapany", c: false },
-    { t: "Uciekł z obozu i połączył się ze swoimi wojskami lub znalazł się poza terytorium, na którym trwa wojna", c: true },
-    { t: "Uciekł z obozu i połączył się ze swoimi wojskami", c: false },
-  ]},
-  { id: 21, text: "F. Martens był to:", opts: [
-    { t: "Uczony rosyjski, który opracował klauzulę prawa międzynarodowego w konwencjach haskich z 1899 r.", c: true },
-    { t: "Uczony angielski, który poniósł szczególne zasługi w tworzeniu prawa międzynarodowego humanitarnego", c: false },
-    { t: "Uczony francuski, który opracował regulamin wojny lądowej", c: false },
-  ]},
-  { id: 22, text: "Polska w zakresie Konwencji o zakazie produkcji i stosowania broni kasetowej:", opts: [
-    { t: "Podpisała i ratyfikowała konwencję", c: false },
-    { t: "Podpisała konwencję", c: false },
-    { t: "Nie podpisała konwencji", c: true },
-  ]},
-  { id: 23, text: "Osobami, które nie korzystają z ochrony MPH są:", opts: [
-    { t: "Jeńcy wojenni", c: false },
-    { t: "Najemnicy", c: true },
-    { t: "Lekarze i duchowni", c: false },
-  ]},
-  { id: 24, text: "Celem wojskowym zgodnie z konwencjami genewskimi oraz protokołami z 1977 r. jest:", opts: [
-    { t: "Obiekt, który ze względu na swoje przeznaczenie może być przystosowany na korzyść przeciwnika w działaniach wojennych", c: false },
-    { t: "Obiekt będący w użytkowaniu wojska", c: true },
-    { t: "Obiekt, który wojsko zajęło dla zbudowania umocnień obronnych", c: false },
-  ]},
-  { id: 25, text: "Internowanie ludności cywilnej może być przeprowadzone w celu:", opts: [
-    { t: "Ochrony tej ludności przed chorobami", c: false },
-    { t: "Ochrony tej ludności przed skutkami działań wojennych", c: true },
-    { t: "Ochrony tej ludności przed głodem", c: false },
-  ]},
-  { id: 26, text: "W państwie Westlandia wybuchł konflikt wewnętrzny. Powstańcy chcą przejąć władzę od prawowitego rządu, opanowali część terytorium, ale nie potrafią zorganizować swojej władzy. Jakie prawo ma zastosowanie do oceny ich uprawnień?", opts: [
-    { t: "Konwencje genewskie z 1949 r. oraz I i II protokoły dodatkowe", c: false },
-    { t: "Prawo wewnętrzne oraz II protokół dodatkowy z 1977 r.", c: false },
-    { t: "Prawo wewnętrzne Westlandii oraz konwencje dotyczące człowieka", c: true },
-  ]},
-  { id: 27, text: "Wiarołomstwo polega na:", opts: [
-    { t: "Organizowaniu pułapek", c: false },
-    { t: "Dezinformacji nieprzyjaciela", c: false },
-    { t: "Udawaniu, że posiada się status chroniony i wprowadzaniu przez to przeciwnika w błąd", c: true },
-  ]},
-  { id: 28, text: "Dezinformacja jest przykładem:", opts: [
-    { t: "Wiarołomstwa", c: false },
-    { t: "Pułapki wojennej", c: true },
-    { t: "Zakazanej metody prowadzenia działań wojennych", c: false },
-  ]},
-  { id: 29, text: "Obiekt zawierający niebezpieczne siły to na przykład:", opts: [
-    { t: "Ładunek z bombą atomową", c: false },
-    { t: "Elektrownia węglowa Turów", c: false },
-    { t: "Wał przeciwpowodziowy na Wiśle", c: true },
-  ]},
-  { id: 30, text: "Pytanie ze zdjęcia jest nieczytelne. Widoczne warianty odpowiedzi:", opts: [
-    { t: "PCK", c: false },
-    { t: "MKCK", c: true },
-    { t: "ONZ", c: false },
-  ]},
-  { id: 31, text: "Podjęcie działań bezprawnych będących odwetem za podobne bezprawie drugiego państwa nie jest zastosowaniem:", opts: [
-    { t: "Retorsji", c: true },
-    { t: "Represaliów", c: false },
-    { t: "Środków odwetowych", c: false },
-  ]},
-  { id: 32, text: "Cechą charakterystyczną prawa międzynarodowego nie jest:", opts: [
-    { t: "Brak ogólnoświatowego prawodawcy", c: false },
-    { t: "Brak sankcji", c: true },
-    { t: "Brak obowiązkowego sądownictwa międzynarodowego", c: false },
-  ]},
-  { id: 33, text: "Czyim zadaniem, zgodnie z art. 87 I Protokołu dodatkowego z 1977 r., jest zapobieganie naruszeniom MPH przez żołnierzy?", opts: [
-    { t: "Dowódców będących bezpośrednimi przełożonymi tych żołnierzy", c: true },
-    { t: "Władz politycznych każdego państwa", c: false },
-    { t: "Sądów i prokuratorów wojskowych państw, z których pochodzą żołnierze", c: false },
-    { t: "Międzynarodowego Trybunału Karnego", c: false },
-  ]},
-  { id: 34, text: "Jakie budowle i urządzenia zawierają niebezpieczne siły?", opts: [
-    { t: "Elektrownia węglowa", c: false },
-    { t: "Bomba kasetowa", c: false },
-    { t: "Zapory wodne, tamy, groble", c: true },
-    { t: "Kopalnia węgla kamiennego", c: false },
-  ]},
-  { id: 35, text: "Jaka jest ogólna definicja zbrodni wojennych?", opts: [
-    { t: "Czyny określone w polskim Kodeksie karnym", c: false },
-    { t: "Czyny przestępcze popełnione w czasie trwania wojny", c: false },
-    { t: "Każde złamanie norm prawa konfliktów zbrojnych", c: false },
-    { t: "Pogwałcenie praw i zwyczajów wojennych wymienione w Statucie MTK", c: true },
-  ]},
-  { id: 36, text: "Ludność cywilna:", opts: [
-    { t: "Podlega ochronie zawsze i bez względu na jej zachowanie", c: false },
-    { t: "Nie podlega ochronie, jeżeli nie współpracuje z wojskami KFOR", c: false },
-    { t: "Podlega ochronie z wyjątkiem sytuacji, gdy bierze bezpośredni udział w działaniach bojowych", c: true },
-  ]},
-  { id: 37, text: "Dobra cywilne to:", opts: [
-    { t: "Wszystkie dobra cywilne i zabytki", c: false },
-    { t: "Dobra, które nie są wykorzystywane w działaniach sił zbrojnych", c: false },
-    { t: "Wszystkie dobra, które nie są celami wojskowymi", c: true },
-  ]},
-  { id: 38, text: "Po jakim czasie zbrodnie wojenne ulegają przedawnieniu?", opts: [
-    { t: "Nie ulegają przedawnieniu", c: true },
-    { t: "25 lat", c: false },
-    { t: "15 lat", c: false },
-  ]},
-  { id: 39, text: "Tzw. ROE dla każdej operacji z użyciem SZ RP wydaje:", opts: [
-    { t: "Minister Obrony Narodowej w drodze zarządzenia niepodlegającego ogłoszeniu", c: true },
-    { t: "Prezydent w formie postanowienia", c: false },
-    { t: "Dowódca danej operacji, tzw. Field Commander", c: false },
-  ]},
-  { id: 40, text: "Co oznacza czerwony diament?", opts: [
-    { t: "Znak ostrzegający przed budowlami i urządzeniami zawierającymi niebezpieczne siły", c: false },
-    { t: "Znak ochrony służb medycznych, równoważny ze znakiem Czerwonego Krzyża i Czerwonego Półksiężyca", c: true },
-    { t: "Znak informujący o obozie jeńców wojennych", c: false },
-  ]},
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const COLORS = ["var(--c0)","var(--c1)","var(--c2)","var(--c3)","var(--c4)"];
 
-  // ===== ZESTAW egzaminacyjny wielokrotnego wyboru (strony 11-26 PDF) =====
-  { id: 41, text: "Który z aktów prawnych MPH reguluje status okupacji:", opts: [
-    { t: "IV Konwencja Haska z 1907", c: true },
-    { t: "I Konwencja Genewska z 1949", c: false },
-    { t: "IV Konwencja Genewska z 1949", c: true },
-    { t: "I Protokół Dodatkowy z 1977", c: false },
-  ]},
-  { id: 42, text: "Podczas okupacji:", opts: [
-    { t: "zakazane jest stosowanie kar zbiorowych", c: true },
-    { t: "zakazane jest zmuszanie ludności miejscowej do przysięgania na wierność państwu okupującemu", c: true },
-    { t: "państwo okupujące rozciąga swoją suwerenność / nabywa nowe terytoria", c: false },
-    { t: "państwo okupujące nie rozciąga suwerenności / nie nabywa nowych terytoriów", c: true },
-  ]},
-  { id: 43, text: "Mienie podczas konfliktu zbrojnego:", opts: [
-    { t: "konfiskata mienia prywatnego jest zakazana", c: true },
-    { t: "konfiskata mienia publicznego na cele wojskowe jest dozwolona", c: true },
-    { t: "konfiskata amunicji i uzbrojenia przeciwnika jest dozwolona", c: true },
-    { t: "plądrowanie jest zabronione", c: true },
-  ]},
-  { id: 44, text: "Który z aktów prawnych MPH reguluje status jeńca wojennego:", opts: [
-    { t: "I Konwencja Genewska z 1949 r.", c: false },
-    { t: "II Konwencja Genewska z 1949 r.", c: false },
-    { t: "III Konwencja Genewska z 1949 r.", c: true },
-    { t: "IV Konwencja Genewska z 1949 r.", c: false },
-  ]},
-  { id: 45, text: "Który z aktów prawnych MPH reguluje status osób cywilnych:", opts: [
-    { t: "I Konwencja Genewska z 1949 r.", c: false },
-    { t: "II Konwencja Genewska z 1949 r.", c: false },
-    { t: "III Konwencja Genewska z 1949 r.", c: false },
-    { t: "IV Konwencja Genewska z 1949 r.", c: true },
-  ]},
-  { id: 46, text: "Tzw. klauzula Martensa:", opts: [
-    { t: "jest uregulowana w preambule do IV Konwencji Haskiej z 1907 r.", c: true },
-    { t: "jest uregulowana w preambule do I Konwencji Genewskiej z 1949 r.", c: false },
-    { t: "jest uregulowana w preambule do III Konwencji Genewskiej z 1949 r.", c: false },
-    { t: "jest uregulowana w preambule do IV Konwencji Genewskiej z 1949 r.", c: false },
-  ]},
-  { id: 47, text: "Tzw. klauzula Martensa oznacza:", opts: [
-    { t: "zanim bardziej szczegółowe przepisy MPH zostaną przyjęte …", c: true },
-    { t: "ludność i strony wojujące pozostają pod opieką zasad …", c: true },
-    { t: "wynikających ze zwyczajów między narodami cywilizowanymi …", c: true },
-    { t: "oraz zasad humanitarności i wymagań społecznego sumienia", c: true },
-  ]},
-  { id: 48, text: "Pojęcie ius ad bellum oznacza:", opts: [
-    { t: "prawo do wojny", c: true },
-    { t: "MPH (prawo obowiązujące w czasie konfliktu zbrojnego)", c: false },
-    { t: "prawo krajowe", c: false },
-    { t: "żadne z powyższych", c: false },
-  ]},
-  { id: 49, text: "Kiedy prawo do wojny (ius ad bellum) przysługuje (= konflikt zbrojny jest legalny):", opts: [
-    { t: "samoobrona", c: true },
-    { t: "samoobrona zbiorowa (sojusz)", c: true },
-    { t: "agresja / wojna napastnicza (art. 2 ust 4. KNZ)", c: false },
-    { t: "rozdz. VII Karty Narodów Zjednoczonych z 1945 r. (utrzymanie międzynarodowego pokoju i bezpieczeństwa)", c: true },
-  ]},
-  { id: 50, text: "Pojęcie ius in bello oznacza:", opts: [
-    { t: "prawo do wojny", c: false },
-    { t: "MPH (prawo obowiązujące w czasie konfliktu zbrojnego)", c: true },
-    { t: "prawo krajowe", c: false },
-    { t: "żadne z powyższych", c: false },
-  ]},
-  { id: 51, text: "Które źródła prawa MPH obowiązują podczas niemiędzynarodowego konfliktu zbrojnego:", opts: [
-    { t: "I Protokół dodatkowy 1977", c: false },
-    { t: "II Protokół dodatkowy 1977", c: true },
-    { t: "art. 3 wspólny dla wszystkich x 4 Konwencji Genewskich", c: true },
-    { t: "prawo zwyczajowe", c: true },
-  ]},
-  { id: 52, text: "Podczas niemiędzynarodowego konfliktu zbrojnego:", opts: [
-    { t: "mamy do czynienia ze statusem kombatanta", c: false },
-    { t: "mamy do czynienia ze statusem jeńca wojennego", c: false },
-    { t: "mamy prawny obowiązek humanitarnego traktowania stron konfliktu i osoby niebiorące w nim udziału (cywile)", c: true },
-    { t: "żadne z powyższych", c: false },
-  ]},
-  { id: 53, text: "Pojęcie hors de combat oznacza osobę, której nie wolno atakować i która:", opts: [
-    { t: "znajduje się pod kontrolą przeciwnika", c: true },
-    { t: "wyraża jednoznacznie wolę poddania się", c: true },
-    { t: "jest nieprzytomna, ranna, chora", c: true },
-    { t: "i dlatego niezdolna by się bronić / nie bierze czynnego udziału w konflikcie zbrojnym", c: true },
-  ]},
-  { id: 54, text: "Które z poniższych zdań jest prawdziwe:", opts: [
-    { t: "najemnikom przysługuje status jeńca wojennego", c: false },
-    { t: "najemnikom nie przysługuje status jeńca wojennego", c: true },
-    { t: "najemnik może być sądzony za swój udział w konflikcie zbrojnym", c: true },
-    { t: "jednym z zarzutów które można postawić najemnikowi na podstawie prawa karnego to udział w zorganizowanej grupie przestępczej", c: true },
-  ]},
-  { id: 55, text: "Które z poniższych zdań jest prawdziwe:", opts: [
-    { t: "co do zasady jeniec wojenny nie może być sądzony za udział w konflikcie zbrojnym", c: true },
-    { t: "jeniec wojenny może być sądzony za zbrodnie wojenne, zbrodnie przeciwko ludzkości i ludobójstwo", c: true },
-    { t: "najemnik może być sądzony za swój udział w konflikcie zbrojnym", c: true },
-    { t: "najemnik nie może być sądzony za swój udział w konflikcie zbrojnym (immunitet)", c: false },
-  ]},
-  { id: 56, text: "Który z następujących podmiotów nie może być przedmiotem ataku podczas konfliktu zbrojnego:", opts: [
-    { t: "wojskowy personel medyczny", c: true },
-    { t: "cywilny personel medyczny", c: true },
-    { t: "personel pomocy humanitarnej", c: true },
-    { t: "duchowni", c: true },
-  ]},
-  { id: 57, text: "Które z następujących kategorii osób mogą być przedmiotem ataku podczas konfliktu zbrojnego:", opts: [
-    { t: "cywil", c: false },
-    { t: "kombatant", c: true },
-    { t: "hors de combat", c: false },
-    { t: "najemnik", c: true },
-  ]},
-  { id: 58, text: "Policjant podczas konfliktu zbrojnego jest:", opts: [
-    { t: "kombatantem (można go zaatakować)", c: true },
-    { t: "cywilem (nie można go zaatakować)", c: false },
-    { t: "najemnikiem", c: false },
-    { t: "żadne z powyższych", c: false },
-  ]},
-  { id: 59, text: "Które z następujących osób NIE mogą być celem ataku:", opts: [
-    { t: "najemnik", c: false },
-    { t: "cywil", c: true },
-    { t: "członek personelu medycznego", c: true },
-    { t: "korespondent wojenny", c: true },
-  ]},
-  { id: 60, text: "Kombatantem w świetle MPH jest osoba która:", opts: [
-    { t: "jawnie nosi broń", c: true },
-    { t: "posiada wspólne oznakowanie", c: true },
-    { t: "jest dowodzona", c: true },
-    { t: "przestrzega MPH", c: true },
-  ]},
-  { id: 61, text: "Tzw. nowe rodzaje broni w świetle MPH (art. 36 I Protokołu Dodatkowego z 1977 r.):", opts: [
-    { t: "są zakazane przez MPH", c: false },
-    { t: "nie są zakazane przez MPH", c: true },
-    { t: "państwo ma obowiązek przesądzenia, czy jej zastosowanie nie będzie niezgodne z MPH", c: true },
-    { t: "obejmują m.in. broń autonomiczną (modele AI)", c: true },
-  ]},
-  { id: 62, text: "Rozszyfruj następujące skróty (POW, ICRC, DP, LAWS):", inputType: "multi", fields: [
-    { label: "POW", correct: "Prisoner of War" },
-    { label: "ICRC", correct: "International Committee of the Red Cross" },
-    { label: "DP", correct: "Displaced Person" },
-    { label: "LAWS", correct: "Lethal Autonomous Weapons Systems" },
-  ]},
-  { id: 63, text: "MPH zakazuje:", opts: [
-    { t: "wydawania rozkazu niebrania jeńców i nieoszczędzania nikogo (ang. quarter)", c: true },
-    { t: "stosowania mundurów państw neutralnych / niebiorący udziału w konflikcie", c: true },
-    { t: "stosowania mundurów przeciwnika", c: true },
-    { t: "stosowania oznakowania organizacji międzynarodowych (np. ONZ, OBWE, UE)", c: true },
-  ]},
-  { id: 64, text: "Które z następujących praktyk prowadzenia walki są zakazane przez MPH:", opts: [
-    { t: "prowadzenie ataku pod białą flagą (sygnalizującą rozejm)", c: true },
-    { t: "prowadzenie ataku z wykorzystaniem pojazdów medycznych", c: true },
-    { t: "wykorzystywanie znaku czerwonego krzyża do oznaczenia pojazdów służących do przewożenia amunicji", c: true },
-    { t: "perfidia – popełnienie czynu wrogiego po uprzednim zaoferowaniu ochrony", c: true },
-  ]},
-  { id: 65, text: "Które zdanie jest prawdziwe – jeniec wojenny:", opts: [
-    { t: "nie może zrzec się swojego statusu", c: true },
-    { t: "pozostaje pod władzą państwa w niewoli którego się znajduje, a nie pod władzą osób lub oddziałów które wzięły go do niewoli", c: true },
-    { t: "ma obowiązek wyjawić swoje dane i stopień wojskowy", c: true },
-    { t: "jest chroniony przed aktami gwałtu, obrazy i ciekawości publicznej", c: true },
-  ]},
-  { id: 66, text: "Które zdanie jest prawdziwe – jeniec wojenny:", opts: [
-    { t: "jeńcowi wojennemu nie można nakazać wykonywania pracy", c: false },
-    { t: "jeńcowi wojennemu można nakazać wykonywanie pracy, o ile jest zdrowy i nie jest oficerem", c: true },
-    { t: "oficerów nie można zmuszać do pracy", c: true },
-    { t: "podoficerowie mogą wykonywać pracę nadzorcze", c: true },
-  ]},
-  { id: 67, text: "Poniższe zdjęcie obrazujące zniszczenia poczynione przez siły zbrojne Fed. Rosyjskiej w Charkowie (dzielnica Saltivka) to przede wszystkim przykład:", opts: [
-    { t: "zbrodni wojennej", c: true },
-    { t: "zbrodni przeciwko ludzkości", c: true },
-    { t: "ludobójstwa", c: false },
-    { t: "żadne z powyższych", c: false },
-  ]},
-  { id: 68, text: "Ludobójstwo obejmuje m.in.:", opts: [
-    { t: "zabójstwo członka określonej grupy", c: true },
-    { t: "przymusowy transfer dzieci z jednej grup do innej grupy", c: true },
-    { t: "z zamiarem wyniszczenia części lub całości grupy rasowej, narodowościowej, etnicznej, religijnej", c: true },
-    { t: "żadne z powyższych", c: false },
-  ]},
-  { id: 69, text: "Autorem pojęcia ludobójstwo był:", opts: [
-    { t: "polski prawnik Rafał Lemkin", c: true },
-    { t: "radziecki prokurator Andriej Wyszyński", c: false },
-    { t: "brytyjski premier Winston Churchill", c: false },
-    { t: "amerykański prokurator Benjamin Ferencz", c: false },
-  ]},
-  { id: 70, text: "Zbrodnia przeciwko ludzkości obejmuje:", opts: [
-    { t: "stałe i systematyczne atakowanie", c: true },
-    { t: "atakowanie ludności cywilnej", c: true },
-    { t: "z zamiarem wyniszczenia części lub całości określonej grupy narodowościowej, etnicznej, rasowej, religijnej", c: false },
-    { t: "żadne z powyższych", c: false },
-  ]},
-  { id: 71, text: "Katalog zbrodni prawa międzynarodowego obejmuje:", opts: [
-    { t: "zbrodnie wojenne", c: true },
-    { t: "zbrodnię przeciwko ludzkości", c: true },
-    { t: "zbrodnię ludobójstwa", c: true },
-    { t: "zbrodnię agresji", c: true },
-  ]},
-  { id: 72, text: "Które zdanie jest prawdziwe – zbrodnie prawa międzynarodowego …:", opts: [
-    { t: "są uregulowane w Statucie Międzynarodowego Trybunału Karnego z 1998 r.", c: true },
-    { t: "są uregulowane w Kodeksie karnym z 1997 r.", c: true },
-    { t: "nie ulegają przedawnieniu (ich sprawca jest ścigany aż do swojej śmierci)", c: true },
-    { t: "może się ich dopuścić zarówno żołnierz, jak i cywil", c: true },
-  ]},
-  { id: 73, text: "Które z rodzajów uzbrojenia jest zakazane prawem międzynarodowym:", opts: [
-    { t: "pociski wybuchające w ciele ofiary", c: true },
-    { t: "pocisk rozszerzające się w ciele ofiary", c: true },
-    { t: "odłamki niewykrywalne w ciele ofiary (np. pociski kompozytowe)", c: true },
-    { t: "broń zapalająca (jest ograniczona)", c: true },
-  ]},
-  { id: 74, text: "Wskaż przyczyny dla których określone rodzaje broni są zakazane prawem międzynarodowym:", opts: [
-    { t: "nie dokonują rozróżnienia między cywilami a kombatantami", c: true },
-    { t: "powodują ponadmiarowe obrażenia lub niepotrzebne cierpienie", c: true },
-    { t: "brak możliwości sprawowania nad nimi kontroli przez człowieka", c: true },
-    { t: "żadne z powyższych", c: false },
-  ]},
-  { id: 75, text: "Traktat Ottawski z 1997 r. zakazuje:", opts: [
-    { t: "produkcji min przeciwpiechotnych", c: true },
-    { t: "stosowania min przeciwpiechotnych", c: true },
-    { t: "składowania min przeciwpiechotnych", c: true },
-    { t: "transferu / sprzedaży min przeciwpiechotnych", c: true },
-  ]},
-  { id: 76, text: "Amunicja kasetowa:", opts: [
-    { t: "jest zakazana na mocy Konwencji Dublińskiej z 2008 r.", c: true },
-    { t: "jest zakazana na mocy Traktatu Ottawskiego z 1997 r.", c: false },
-    { t: "Polska nie jest stroną Konwencji Dublińskiej z 2008 r.", c: true },
-    { t: "USA, Fed. Rosyjska i Chiny nie są stronami Konwencji Dublińskiej z 2008 r.", c: true },
-  ]},
-  { id: 77, text: "Broń chemiczna:", opts: [
-    { t: "nie jest zakazana", c: false },
-    { t: "jest zakazana na mocy Konwencji o zakazie broni chemicznej (Paryż, 1993)", c: true },
-    { t: "jest zakazana na mocy prawa zwyczajowego", c: true },
-    { t: "jest zakazana z powodu braku rozróżnienia między cywilami a kombatantami", c: true },
-  ]},
-  { id: 78, text: "Broń chemiczna:", opts: [
-    { t: "to herbicydy wykorzystywane do opryskiwania lasów", c: false },
-    { t: "to związki chemiczne służące do tłumienia demonstracji", c: false },
-    { t: "Konwencja o zakazie broni chemicznej (Paryż, 1993) zakazuje m.in. jej stosowania", c: true },
-    { t: "Konwencja o zakazie broni chemicznej (Paryż, 1993) zakazuje m.in. jej produkcji i składowania", c: true },
-  ]},
-  { id: 79, text: "Na mocy Konwencji o zakazie lub ograniczeniu użycia pewnych broni konwencjonalnych z 1980 r. i jej protokołów dodatkowych zakazano:", opts: [
-    { t: "min pułapek", c: true },
-    { t: "broni zapalającej", c: false },
-    { t: "odłamków niewykrywalnych w ciele ofiary (np. pocisków kompozytowych)", c: true },
-    { t: "broni laserowej służącej do oślepiania żołnierzy", c: true },
-  ]},
-  { id: 80, text: "Które z następujących obiektów można uznać za cel wojskowy:", opts: [
-    { t: "Most Świętokrzyski w Warszawie obsadzony przez wojsko", c: true },
-    { t: "Wojskowa Akademia Techniczna", c: true },
-    { t: "szpital polowy", c: false },
-    { t: "lotnisko Okęcie z którego startują wojskowe statki powietrzne", c: true },
-  ]},
-  { id: 81, text: "Strefa Gazy, poł. maja 2023 r.: lotnictwo izraelskie wystrzeliło pocisk w kierunku mieszkania w wielokondygnacyjnym budynku, w którym znajdował się palestyński bojownik. Czy Twoim zdaniem:", opts: [
-    { t: "zaatakowano obiekt cywilny", c: false },
-    { t: "zaatakowano cel wojskowy", c: true },
-    { t: "doszło do naruszenia MPH", c: false },
-    { t: "nie doszło do naruszenia MPH", c: true },
-  ]},
-  { id: 82, text: "Do reguł ostrożnościowych dotyczących ataku oraz skutków ataku zaliczamy:", opts: [
-    { t: "wybór i weryfikacja celu", c: true },
-    { t: "kontrola wykonania rozkazu", c: true },
-    { t: "obowiązek usunięcia cywilów z okolic celu ataku", c: true },
-    { t: "obowiązek uprzedzenia cywilów o przeprowadzeniu ataku", c: true },
-  ]},
-  { id: 83, text: "Obiekt cywilny:", opts: [
-    { t: "to taki który nie jest celem wojskowym", c: true },
-    { t: "nie może być przedmiotem ataku", c: true },
-    { t: "traci swój status w momencie jego militaryzacji", c: true },
-    { t: "to np. szkoła, muzeum, elektrownia, wodociągi", c: true },
-  ]},
-  { id: 84, text: "Zgodnie z Kodeksem karnym z 1997 r. i Ustawą o obronie Ojczyzny z 2022 r.:", opts: [
-    { t: "odmowa wykonania rozkazu (zgodnego z prawem) to przestępstwo", c: true },
-    { t: "żołnierz ma obowiązek odmówić wykonania rozkazu niezgodnego z prawem", c: true },
-    { t: "wykonanie rozkazu (niezgodnego z prawem) zwalnia z odpowiedzialności, jeżeli miało charakter nieumyślny", c: true },
-    { t: "wykonanie rozkazu (niezgodnego z prawem) nie zwalnia z odpowiedzialności, jeżeli miało charakter umyślny", c: true },
-  ]},
-  { id: 85, text: "Zdjęcie przedstawia skutki rosyjskiego niedyskryminacyjnego ataku, w którym zginęła czteroosobowa rodzina (Irpień, marzec 2022 r.). Atak ten można zakwalifikować przede wszystkim jako (wybierz TYLKO jedną odpowiedź):", opts: [
-    { t: "zbrodnia przeciwko ludzkości", c: false },
-    { t: "zbrodnia agresji", c: false },
-    { t: "zbrodnia wojenna", c: true },
-    { t: "zbrodnia ludobójstwa", c: false },
-  ]},
-  { id: 86, text: "Zbrodnie wojenne:", opts: [
-    { t: "to ciężkie naruszenia MPH", c: true },
-    { t: "to atakowanie cywilów i obiektów cywilnych", c: true },
-    { t: "zostały uregulowane w Kodeksie karnym z 1997 r.", c: true },
-    { t: "zostały uregulowane w Statucie Międzynarodowego Trybunału Karnego z 1998 r.", c: true },
-  ]},
-  { id: 87, text: "Konwencja haska z 1954 r. o ochronie dóbr kulturalnych w razie konfliktu zbrojnego:", opts: [
-    { t: "obejmuje ochroną zabytki architektury, sztuki lub historii, religijne, jak świeckie", c: true },
-    { t: "obejmuje obowiązek powstrzymania się od używania dóbr kultury do celów, które mogłyby spowodować ich zniszczenie lub uszkodzenie w trakcie konfliktu", c: true },
-    { t: "odwet wymierzony w dobra kultury jest zakazany", c: true },
-    { t: "wprowadza znak rozpoznawczy chroniący dobra kultury", c: true },
-  ]},
+/* Krok: [od_kolumny, do_kolumny, etykieta, plik, linia, po_co, co_sie_dzieje, kod, powrot?] */
+const FLOWS = [
 
-  // ===== Pytania krótkie / opisowe (strony 1-4 PDF) =====
-  { id: 88, text: "Definicja zbrodni wojennej, ludobójstwa i zbrodni przeciwko ludzkości ze Statutu MTK.", inputType: "multi", fields: [
-    { label: "Zbrodnie wojenne", correct: "Naruszenia MPH oraz zwyczajów wojennych, w szczególności popełnionych w ramach realizacji planu lub polityki albo kiedy zbrodnie te są popełniane na szeroką skalę." },
-    { label: "Ludobójstwo", correct: "Oznacza którykolwiek z następujących czynów, dokonany z zamiarem zniszczenia w całości lub części grupy narodowej, etnicznej, rasowej lub religijnej." },
-    { label: "Zbrodnia przeciwko ludzkości", correct: "Oznacza którykolwiek z następujących czynów, popełniony w ramach rozległego lub systematycznego, świadomego ataku skierowanego przeciwko ludności cywilnej." },
-  ]},
-  { id: 89, text: "Państwo Blulandia zaatakowało państwo Westlandię, Westlandia przystąpiła do obrony. Jakie Konwencje prawa międzynarodowego będą miały zastosowanie do oceny postępowania stron konfliktu?", inputType: "text",
-    correctText: "Konwencje haskie (1907 r.), Konwencja genewska z 1949 r. + I protokół z 1977 roku." },
-  { id: 90, text: "W Państwie Westlandii wybuchł konflikt wewnętrzny, powstańcy chcą przejąć władzę od prawowitego rządu, opanowali nawet część terytorium ale nie potrafią zorganizować swojej władzy. Jakie prawo ma zastosowanie do oceny ich uprawnień w związku z tym powstaniem?", inputType: "text",
-    correctText: "II protokół dodatkowy do konwencji genewskich dotyczący ochrony ofiar niemiędzynarodowych konfliktów zbrojnych, podpisany w 1977 roku." },
-  { id: 91, text: "W Państwie Blulandii wybuchł konflikt wewnętrzny, powstańcy chcą przejąć władzę od prawowitego rządu, opanowali nawet część terytorium i zorganizowali swoją władzę. Jakie prawo ma zastosowanie do oceny ich uprawnień w związku z tym powstaniem?", inputType: "text",
-    correctText: "II protokół dodatkowy do konwencji genewskich dotyczący ochrony ofiar niemiędzynarodowych konfliktów zbrojnych, podpisany w 1977 roku." },
-  { id: 92, text: "Jeńcem wojennym w przypadku pojmania na polu walki zostaje:", inputType: "text",
-    correctText: "żołnierz zwiadowca" },
-  { id: 93, text: "Pierwsza konwencja genewska o polepszeniu losu rannych wojskowych w polu będących została podpisana w:", inputType: "text",
-    correctText: "1864 r. Genewa" },
-  { id: 94, text: "Uchylić ochronę dóbr kultury wpisanych w rejestr UNESCO można:", inputType: "text",
-    correctText: "z rozkazem dowódcy wojskowego co najmniej w stopniu generała" },
-  { id: 95, text: "Konieczność wojskowa to instytucja prowadzona przepisami:", inputType: "text",
-    correctText: "konwencji haskiej z 1907 z regulaminem wojny lądowej" },
-  { id: 96, text: "Celem wojskowym zgodnie z Konwencją genewską 1949 r. i protokołami dodatkowymi z 1977 r. jest:", inputType: "text",
-    correctText: "obiekt który ze względu na swoją naturę, przeznaczenie lub rozmieszczenie wnosi istotny wkład do działalności wojskowej, a jego zniszczenie daje określoną korzyść w działaniach wojennych." },
-  { id: 97, text: "Status kombatanta:", inputType: "text",
-    correctText: "walczący piechur" },
-  { id: 98, text: "Internowanie ludności cywilnej może być prowadzone w celu:", inputType: "text",
-    correctText: "zapewnienia bezpieczeństwa administracji okupanta" },
-  { id: 99, text: "Wybuchł konflikt wewnętrzny – jakie nazwy konwencji mają zastosowanie:", inputType: "multi", fields: [
-    { label: "Źródło 1", correct: "II protokół dodatkowy konwencji genewskiej 1977 r." },
-    { label: "Źródło 2", correct: "prawo wewnętrzne państwa" },
-    { label: "Źródło 3", correct: "art. 3 wspólny dla wszystkich konwencji genewskich" },
-  ]},
-  { id: 100, text: "Po raz pierwszy pojęcie tortur zastosowano w konwencji:", inputType: "text",
-    correctText: "1984 r." },
-  { id: 101, text: "Decyzję o zniszczeniu dobra kultury o zwykłej ochronie z powodu konieczności wojskowej może podjąć:", inputType: "text",
-    correctText: "dowódca kompanii" },
-  { id: 102, text: "Międzynarodowy Trybunał Karny może wyznaczać kary:", inputType: "text",
-    correctText: "więzienia i ograniczenia wolności" },
-  { id: 103, text: "Jeniec wojenny pozostaje we władzy:", inputType: "text",
-    correctText: "państwa z którego pochodzą żołnierze którzy go pojmali" },
-  { id: 104, text: "Za pracę w obozie jenieckim należy zapłacić za godzinę:", inputType: "text",
-    correctText: "nie mniej niż 1/4 franka szwajcarskiego" },
-  { id: 105, text: "Udana ucieczka jeńca wojennego to ucieczka która:", inputType: "text",
-    correctText: "uciekł z obozu i połączył się ze swoimi wojskami lub poza terytorium na którym trwa wojna" },
-  { id: 106, text: "Henry Dunant:", inputType: "text",
-    correctText: "kupiec szwajcarski" },
-  { id: 107, text: "Polska w zakresie ustawy Ottawskiej w składowaniu i zniszczeniu posiadanych zasobów min przeciwpiechotnych:", inputType: "text",
-    correctText: "podpisała i ratyfikowała konwencję" },
-  { id: 108, text: "Zasady użycia broni i środków przymusu bezpośredniego dla żołnierzy Polskich Kontyngentów Wojskowych opracowuje:", inputType: "text",
-    correctText: "Minister Obrony Narodowej w drodze zarządzenia" },
-  { id: 109, text: "Statut Międzynarodowego Trybunału Karnego wszedł w życie:", inputType: "text",
-    correctText: "2002 r., po wykonaniu 60 ratyfikacji" },
-  { id: 110, text: "Wyjazd żołnierzy Sił Zbrojnych RP w celach szkoleniowych za granicę w myśl ustawy o zasadach użycia lub pobytu SZ RP poza granicami państwa jest:", inputType: "text",
-    correctText: "udziałem Sił Zbrojnych" },
-  { id: 111, text: "Komplementarność Międzynarodowego Trybunału Karnego polega na:", inputType: "text",
-    correctText: "jego uzupełnieniu sądów państw stron Trybunału w sądzeniu zbrodniarzy" },
-  { id: 112, text: "Metoda wojny totalnej polega na prowadzeniu działań wojennych:", inputType: "text",
-    correctText: "przeciwko osobom wojskowym i cywilnym oraz obiektom wojskowym i cywilnym" },
-  { id: 113, text: "Obiekt zawierający niebezpieczne siły to np.:", inputType: "text",
-    correctText: "tama na rzece / elektrownia atomowa" },
+/* ===================================================================== 1 */
+{ name:"1. Start programu",
+  intro:"Dwuklik w <code>Uruchom_Tyran.bat</code> uruchamia <b>jeden</b> proces Pythona. Backend działa w nim jako osobny wątek, a GUI w wątku głównym. To nie są dwa osobne programy — komunikują się przez HTTP po adresie <code>127.0.0.1</code> (ten sam komputer), mimo że siedzą w jednym procesie.",
+  cols:[["Launcher","__main__.py + .bat",0],["Serwer","backend/server.py",2],["GUI","frontend/",1],["FastAPI","backend/api.py",3]],
+  steps:[
+  [0,0,"start pythonw -m tyran","Uruchom_Tyran.bat","8",
+   "Użytkownik klika plik, a Windows musi wiedzieć, jakiego Pythona użyć i co uruchomić.",
+   "<code>.venv\\Scripts\\pythonw.exe</code> to Python z lokalnego środowiska projektu (ma zainstalowane PySide6 i FastAPI). <code>pythonw</code> różni się od <code>python</code> tym, że nie otwiera czarnego okna konsoli. <code>-m tyran</code> znaczy: uruchom pakiet <code>tyran</code>, czyli wykonaj plik <code>src/tyran/__main__.py</code>. <code>%*</code> przekazuje dalej opcje, np. <code>--nodes 50</code>. <code>start \"\"</code> odpala program w tle, więc okno .bat od razu się zamyka.",
+   'start "" ".venv\\Scripts\\pythonw.exe" -m tyran %*'],
+  [0,0,"ensure_std_streams()","src/tyran/__main__.py","45",
+   "Bez konsoli Python ustawia <code>sys.stdout</code> na <code>None</code>. Uvicorn przy starcie woła <code>sys.stdout.isatty()</code> i bez tej łatki program by się wywrócił.",
+   "Jeśli nie ma konsoli, funkcja otwiera plik <code>%TEMP%\\tyran.log</code> i podstawia go zamiast stdout i stderr. Wszystkie komunikaty i błędy trafiają wtedy do tego pliku, gdzie możesz je obejrzeć.",
+   "ensure_std_streams()\nargs = parse_args(argv)   # --port, --host, --nodes"],
+  [0,1,"serve_in_thread(port=0)","src/tyran/__main__.py","47",
+   "Backend musi już działać, zanim GUI wyśle pierwsze żądanie. Dlatego startuje pierwszy.",
+   "Launcher wywołuje funkcję z <code>server.py</code> i <b>czeka</b>, aż ta funkcja zwróci adres serwera. Port <code>0</code> oznacza „weź jakikolwiek wolny”.",
+   "url = serve_in_thread(port=args.port, host=args.host)"],
+  [1,1,"free_port() → wolny port","src/tyran/backend/server.py","32-33",
+   "Stały port (np. 8000) mógłby być zajęty przez inny program na komputerze. Wolny port wybiera system.",
+   "<code>free_port()</code> (linie 18–22) otwiera na chwilę gniazdo TCP z <code>bind((host, 0))</code>. Windows przydziela wtedy dowolny wolny port. Funkcja odczytuje jego numer i zamyka gniazdo. Numer jest potem użyty w adresie, np. <code>53211</code>.",
+   "if port == 0:\n    port = free_port(host)"],
+  [1,3,"uvicorn.Server(Config(app))","src/tyran/backend/server.py","34",
+   "Ktoś musi odbierać żądania HTTP z sieci i zamieniać je na wywołania funkcji w Pythonie.",
+   "<b>uvicorn</b> to program-serwer HTTP: otwiera port, odbiera bajty żądań i przekazuje je aplikacji. <code>app</code> to obiekt FastAPI (<code>api.py:97</code>), który zna listę adresów (<code>/simulations</code>, <code>/simulations/{id}/step</code> itd.) i funkcje do nich. Ta linia tylko <b>przygotowuje</b> serwer, jeszcze go nie uruchamia.",
+   'server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning"))'],
+  [1,1,"osobny wątek (daemon)","src/tyran/backend/server.py","42-43",
+   "<code>server.run()</code> nigdy się nie kończy — cały czas obsługuje żądania. Gdyby wywołać go w głównym wątku, GUI nigdy by nie wystartowało.",
+   "Serwer dostaje własny wątek o nazwie <code>tyran-backend</code>. <code>daemon=True</code> znaczy, że wątek zginie razem z programem po zamknięciu okna, więc nic nie zostaje działać w tle.",
+   'thread = threading.Thread(target=_run, name="tyran-backend", daemon=True)\nthread.start()'],
+  [0,1,"czeka na server.started","src/tyran/backend/server.py","45-48",
+   "Wątek startuje asynchronicznie. Bez czekania GUI mogłoby wysłać żądanie, zanim serwer otworzy port, i dostać błąd połączenia.",
+   "Pętla co 20 ms sprawdza flagę <code>server.started</code>. Jeśli serwer nie wystartuje w 10 sekund albo wątek padnie (np. port zajęty), rzuca <code>RuntimeError</code>.",
+   "while not server.started:\n    if not thread.is_alive() or time.monotonic() > deadline:\n        raise RuntimeError(...)\n    time.sleep(0.02)"],
+  [1,0,"return „http://127.0.0.1:PORT”","src/tyran/backend/server.py","49",
+   "GUI musi wiedzieć, pod jakim adresem jest backend. <b>To jest moment, w którym GUI „znajduje” backend.</b>",
+   "Nie ma żadnego szukania ani pliku konfiguracyjnego. Ten sam kod, który uruchomił serwer, zna jego adres i po prostu go zwraca jako zwykły tekst, np. <code>http://127.0.0.1:53211</code>. To działa dlatego, że backend i GUI są w jednym procesie.",
+   'return f"http://{host}:{port}"',true],
+  [0,2,"gui_main([\"--url\", url])","src/tyran/__main__.py","51-54",
+   "Przekazanie adresu backendu do GUI.",
+   "Launcher składa listę argumentów <code>--url &lt;adres&gt;</code> (i ewentualnie <code>--nodes</code>) i wywołuje <code>main()</code> z <code>frontend/__main__.py</code>, tak jakbyś sam wpisał <code>python -m tyran.frontend --url ...</code>. Import GUI jest odroczony (linia 49), żeby sam backend nie wymagał biblioteki PySide6.",
+   'gui_args = ["--url", url]\nreturn gui_main(gui_args)'],
+  [2,2,"HttpApiClient(url) + MainWindow","src/tyran/frontend/__main__.py","28",
+   "Okno musi mieć jedno miejsce, przez które rozmawia z backendem.",
+   "<code>HttpApiClient</code> tworzy w środku <code>httpx.Client(base_url=...)</code> (<code>api_client.py:49</code>): obiekt podobny do przeglądarki bez okna, który zapamiętuje adres i potrafi wysyłać żądania HTTP. Reszta programu woła tylko proste metody, np. <code>client.step(sim_id)</code>, i nie musi nic wiedzieć o HTTP. <code>MainWindow</code> trzyma klienta jako <code>self.client</code>.",
+   "window = MainWindow(HttpApiClient(args.url))"],
+  [2,2,"app.exec() — pętla Qt","src/tyran/frontend/__main__.py","34",
+   "Okno musi reagować na kliknięcia.",
+   "Od tego momentu program tylko czeka na zdarzenia: kliknięcia, odmierzanie czasu (timer trybu Auto). Backend w tle w osobnym wątku też czeka na żądania. Po zamknięciu okna <code>exec()</code> kończy się, program wychodzi, a wątek-demon backendu znika.",
+   "return app.exec()"],
+ ]},
+
+/* ===================================================================== 2 */
+{ name:"2. Nowa symulacja",
+  intro:"Kliknięcie „Nowa symulacja” tworzy w backendzie obiekt <code>Simulation</code> (świat z N węzłami) i zwraca GUI jego stan początkowy do narysowania. <b>Przerywana strzałka</b> oznacza odpowiedź, czyli dane wracające do GUI.",
+  cols:[["GUI","frontend/",1],["HTTP","httpx ⇄ uvicorn",2],["FastAPI","backend/api.py + registry.py",3],["Silnik","backend/engine.py",4]],
+  steps:[
+  [0,0,"klik „Nowa symulacja”","src/tyran/frontend/control_panel.py","121",
+   "Użytkownik musi mieć czym zlecić utworzenie symulacji.",
+   "To zwykły przycisk Qt. Trzeci argument <code>self._emit_new</code> to „slot”, czyli funkcja, którą Qt wywoła po kliknięciu. Pomocnik <code>_button</code> (linie 163–168) robi <code>btn.clicked.connect(slot)</code>.",
+   'self.new_btn = self._button("Nowa symulacja", grid, self._emit_new)'],
+  [0,0,"new_requested.emit(config)","src/tyran/frontend/control_panel.py","171",
+   "Panel przycisków jest osobnym elementem, który celowo <b>nie zna</b> ani backendu, ani okna głównego. Tylko ogłasza „użytkownik chce nowej symulacji”.",
+   "<code>self.config()</code> (linia 189) czyta pola formularza (liczba węzłów, seed, timeout; „losowo” = <code>None</code>) i buduje obiekt <code>SimulationConfig</code>. <code>emit</code> wysyła sygnał Qt (<code>new_requested</code>) z tym obiektem jako argumentem. Kto jest podłączony do sygnału, ten go dostanie.",
+   "def _emit_new(self) -> None:\n    self.new_requested.emit(self.config())"],
+  [0,0,"sygnał → new_simulation()","src/tyran/frontend/main_window.py","70",
+   "Ktoś musi odebrać ogłoszenie z panelu i coś z nim zrobić. Robi to okno główne.",
+   "Przy tworzeniu okna sygnał został połączony z metodą. <code>emit</code> z poprzedniego kroku to teraz po prostu wywołanie <code>new_simulation(config)</code> w tym samym wątku, bez żadnej sieci.",
+   "c.new_requested.connect(self.new_simulation)"],
+  [0,0,"_call(client.create_simulation)","src/tyran/frontend/main_window.py","172-178",
+   "Trzeba poprosić backend o nową symulację, a jeśli coś pójdzie nie tak, program ma nie paść.",
+   "Najpierw <code>new_simulation</code> wyłącza tryb Auto, a starą symulację usuwa z backendu (<code>delete_simulation</code>), żeby nie zalegała w jego pamięci. Linia 178 wywołuje klienta przez <code>_call</code> (linia 88), czyli opakowanie z <code>try/except</code>: błąd API pokaże się w pasku statusu zamiast wywrócić program.",
+   "state = self._call(self.client.create_simulation, config)"],
+  [0,1,"POST /simulations + JSON","src/tyran/frontend/api_client.py","73-75, 55-62",
+   "Tu kończy się świat obiektów Pythona, a zaczyna sieć. Obiekt trzeba zamienić na tekst (JSON).",
+   "<code>model_dump(mode=\"json\")</code> zamienia <code>SimulationConfig</code> na słownik prosty do wysłania, np. <code>{\"num_nodes\": 7, \"seed\": null, \"timeout_ticks\": 3}</code>. <code>_request</code> przez httpx wysyła <code>POST /simulations</code> z tym JSON-em na adres bazowy z kroku startowego. Dane idą przez TCP po <code>127.0.0.1:&lt;port&gt;</code>. Jeśli backend nie odpowiada, httpx rzuca wyjątek, a klient zamienia go na <code>ApiError(0, …)</code>.",
+   'r = self._request("POST", "/simulations", config.model_dump(mode="json"))\nreturn self._parse(SimulationState, r)'],
+  [1,2,"uvicorn → trasa @app.post","src/tyran/backend/api.py","49-53",
+   "Serwer musi wiedzieć, <b>której funkcji</b> dotyczy to żądanie.",
+   "Uvicorn odbiera bajty i rozumie, że to <code>POST /simulations</code>. FastAPI znajduje funkcję oznaczoną <code>@app.post(\"/simulations\")</code> i sprawdza ciało JSON względem <code>SimulationConfig</code> (pydantic). Zła wartość, np. <code>num_nodes=3</code>, zwróci błąd 422, zanim kod funkcji w ogóle ruszy. Linia 53 zawiera <b>dwa</b> wywołania naraz: <code>reg.create(config)</code> (kroki 7–8) i potem <code>.to_state()</code> (krok 9).",
+   '@app.post("/simulations", status_code=201, response_model=SimulationState)\ndef create_simulation(config: ...):\n    return reg.create(config).to_state()'],
+  [2,2,"registry.create(config)","src/tyran/backend/registry.py","23-30",
+   "Backend może obsługiwać wiele symulacji naraz. Każda potrzebuje identyfikatora, żeby GUI mogło powiedzieć „zrób krok w tej konkretnej”.",
+   "Rejestr to słownik <code>id → Simulation</code> trzymany <b>w pamięci procesu</b> (bez bazy danych). Id to 8 losowych znaków (<code>uuid4().hex[:8]</code>), np. <code>ab12cd34</code>. <code>Lock</code> chroni słownik, bo FastAPI obsługuje żądania w kilku wątkach naraz.",
+   "sim_id = uuid.uuid4().hex[:8]\nsim = Simulation(config, sim_id=sim_id)\nself._sims[sim_id] = sim"],
+  [2,3,"Simulation.__init__","src/tyran/backend/engine.py","61-91",
+   "Trzeba zbudować stan początkowy „świata”, zanim ktokolwiek zrobi pierwszy krok.",
+   "Jeśli seed nie został podany, jest losowany i <b>zapamiętany</b>, żeby ten sam przebieg dało się potem odtworzyć. <code>random.Random(seed)</code> to jedyne źródło losowości w silniku, dzięki czemu silnik jest deterministyczny. Powstaje N węzłów (id od 1 do N), wszystkie w stanie NORMAL, tylko węzeł o najwyższym id jest koordynatorem (zgodnie z algorytmem tyrana: wygrywa największy id). Żadne komunikaty jeszcze nie lecą.",
+   "self.rng = random.Random(seed)\nself.nodes = {i: _NodeState(id=i,\n    status=COORDINATOR if i == self.num_nodes else NORMAL,\n    coordinator_id=self.num_nodes) for i in range(1, N+1)}"],
+  [3,2,"to_state() → SimulationState","src/tyran/backend/engine.py","282",
+   "<b>Dlaczego nagle <code>to_state()</code>?</b> Po kroku 8 mamy w rękach żywy obiekt <code>Simulation</code>. Wewnątrz ma on rzeczy, które nie nadają się do wysłania: generator losowy, wewnętrzne stany węzłów z terminami (<code>deadline</code>), bufory kroku. To „kuchnia” silnika. GUI nie powinno jej widzieć ani nie umiałoby jej odczytać z sieci.",
+   "<code>to_state()</code> robi „zdjęcie” tego, co GUI potrzebuje do narysowania obrazu: id symulacji, tick, liczba węzłów, seed, lista węzłów (id, status, kto jest koordynatorem), komunikaty w locie i flaga <code>quiescent</code> (czy elekcja się skończyła). To zdjęcie to obiekt <code>SimulationState</code> z <code>shared/models.py</code>, czyli „umowa” między backendem a frontendem opisana w <code>docs/API.md</code>. Ten sam model jest używany po obu stronach, więc oba programy rozumieją ten JSON tak samo. Tak samo robi każda inna akcja: zwraca <code>StepResult</code>, w którym też siedzi takie zdjęcie.",
+   "return SimulationState(\n    id=self.id, tick=self.tick, num_nodes=self.num_nodes, seed=self.seed,\n    nodes=[self.nodes[i].to_model() for i in sorted(self.nodes)],\n    coordinator_id=self.coordinator_id(),\n    in_flight=self.in_flight(), quiescent=self.is_quiescent())",true],
+  [2,1,"201 Created + JSON","src/tyran/backend/api.py","49",
+   "Odpowiedź musi wrócić do GUI tą samą drogą, ale jako tekst, a nie obiekt Pythona.",
+   "<code>response_model=SimulationState</code> każe FastAPI zamienić zwrócony obiekt na JSON. <code>status_code=201</code> znaczy „utworzono”. Uvicorn wysyła odpowiedź tym samym połączeniem, którym przyszło żądanie.",
+   'status_code=201, response_model=SimulationState',true],
+  [1,0,"_parse(SimulationState)","src/tyran/frontend/api_client.py","64-70",
+   "GUI nie powinno ślepo ufać temu, co przyszło z sieci.",
+   "<code>SimulationState.model_validate(response.json())</code> zamienia JSON z powrotem na obiekt i sprawdza typy. Jeśli backend zwróciłby coś niezgodnego z umową, od razu pojawia się czytelny błąd „Niepoprawna odpowiedź backendu”, zamiast dziwnego błędu później przy rysowaniu.",
+   "return adapter_or_model.model_validate(response.json())",true],
+  [0,0,"zapamiętaj id, narysuj graf","src/tyran/frontend/main_window.py","182-190",
+   "GUI musi pamiętać, o którą symulację pyta, i pokazać użytkownikowi efekt.",
+   "<code>self.sim_id = state.id</code> (linia 182) to id, którego użyje każde następne żądanie (<code>.../ab12cd34/step</code>). Linie 183–189 zapisują konfigurację z seedem ustalonym przez backend (do odtwarzania historii), czyszczą log i graf. <code>_show_state</code> (linia 106) woła <code>graph.set_state(state)</code> (<code>graph_view.py:99</code>), które rozmieszcza węzły na okręgu i koloruje je według statusu. Na końcu odblokowują się przyciski.",
+   "self.sim_id = state.id\n...\nself._show_state(state)"],
+ ]},
+
+/* ===================================================================== 3 */
+{ name:"3. Klik „Krok ▶”",
+  intro:"Jeden krok to jeden <b>tick</b> algorytmu, czyli jednostka logicznego czasu symulacji (nie sekunda). W każdym ticku dochodzą komunikaty wysłane w poprzednim ticku, węzły na nie reagują i wysyłają nowe, które dotrą w następnym.",
+  cols:[["GUI","frontend/",1],["HTTP","httpx ⇄ uvicorn",2],["FastAPI","backend/api.py + registry.py",3],["Silnik","backend/engine.py",4]],
+  steps:[
+  [0,0,"klik „Krok ▶”","src/tyran/frontend/control_panel.py","126-127",
+   "Użytkownik chce przesunąć symulację o jeden tick.",
+   "Kliknięcie przycisku od razu wysyła sygnał <code>step_requested</code>. Panel nic więcej nie robi, bo nie zna ani okna, ani backendu.",
+   "self.step_btn.clicked.connect(self.step_requested.emit)"],
+  [0,0,"sygnał → MainWindow.step()","src/tyran/frontend/main_window.py","71",
+   "Okno główne jest „mózgiem” GUI i to ono decyduje, co zrobić.",
+   "Połączenie sygnału z metodą zrobione przy tworzeniu okna.",
+   "c.step_requested.connect(self.step)"],
+  [0,0,"czy oglądam historię?","src/tyran/frontend/main_window.py","195-201",
+   "GUI zapamiętuje wyniki wszystkich kroków (<code>timeline</code>). Dzięki temu działa „Krok wstecz”. Jeśli użytkownik się cofnął, kolejny „Krok” nie powinien liczyć niczego nowego, tylko pokazać to, co już było.",
+   "Jeśli <code>position &lt; len(timeline)</code> (czyli nie jesteśmy na końcu historii), metoda zwiększa <code>position</code> i rysuje zapisany wynik. <b>Backend nie jest pytany.</b> Dopiero na końcu historii idzie dalej.",
+   "if not self.at_live_end:\n    self.position += 1\n    self._show_position()\n    return"],
+  [0,0,"_call(client.step, sim_id)","src/tyran/frontend/main_window.py","203",
+   "Trzeba zlecić backendowi wykonanie następnego ticku.",
+   "Przekazuje do <code>_call</code> (linia 88) metodę klienta i jej argument. <code>_call</code> wykonuje ją w <code>try/except</code>: błąd API wyłącza tryb Auto i pokazuje komunikat w pasku statusu.",
+   "result = self._call(self.client.step, self.sim_id)"],
+  [0,1,"POST /simulations/{id}/step","src/tyran/frontend/api_client.py","83-84",
+   "Zamiana wywołania metody na żądanie sieciowe.",
+   "Wysyła <code>POST</code> pod adres z id symulacji, np. <code>/simulations/ab12cd34/step</code>. Nie ma ciała, bo wszystko, czego backend potrzebuje (która symulacja), jest już w adresie.",
+   'r = self._request("POST", f"/simulations/{sim_id}/step")\nreturn self._parse(StepResult, r)'],
+  [1,2,"uvicorn → trasa .../step","src/tyran/backend/api.py","64-66",
+   "Serwer musi wybrać właściwą funkcję i wiedzieć, której symulacji dotyczy.",
+   "Wzorzec <code>{sim_id}</code> w adresie działa jak dziurka: FastAPI wycina z adresu <code>ab12cd34</code> i podaje jako argument funkcji. Funkcja jest zwykłym <code>def</code>, więc FastAPI uruchamia ją w puli wątków i nie blokuje serwera na czas obliczeń.",
+   '@app.post("/simulations/{sim_id}/step", response_model=StepResult)\ndef step(sim_id: str):\n    return reg.get(sim_id).step()'],
+  [2,2,"registry.get(sim_id)","src/tyran/backend/registry.py","33-38",
+   "Znaleźć właściwy obiekt <code>Simulation</code> w pamięci.",
+   "Szuka id w słowniku. Jeśli go nie ma (np. symulacja usunięta), rzuca <code>SimulationNotFound</code>. Handler z <code>api.py:40-43</code> zamienia to na odpowiedź <code>404</code> z opisem, a GUI pokazuje ją w pasku statusu.",
+   "try:\n    return self._sims[sim_id]\nexcept KeyError:\n    raise SimulationNotFound(...)"],
+  [2,3,"Simulation.step()","src/tyran/backend/engine.py","199-202",
+   "Tu zaczyna się właściwa praca: jeden tick algorytmu.",
+   "<code>_begin()</code> czyści bufory „co wysłano i co się wydarzyło w tym kroku”, żeby wynik zawierał tylko nowości. Potem <code>tick += 1</code>: logiczny czas idzie o jeden do przodu.",
+   "self._begin()\nself.tick += 1"],
+  [3,3,"dostarcz komunikaty tego ticku","src/tyran/backend/engine.py","203-213",
+   "Komunikaty wysłane w ticku <i>t</i> mają <code>deliver_tick = t + 1</code> (<code>_send</code>, linia 104), więc docierają dopiero teraz. To model opóźnienia sieci.",
+   "Z listy „w locie” wybiera komunikaty przeznaczone na bieżący tick, w kolejności id. Jeśli odbiorca <b>żyje</b>: komunikat dostaje status DELIVERED i trafia do <code>_handle</code>. Jeśli odbiorca <b>nie żyje</b>: status DROPPED, komunikat przepada (w GUI pojawia się „X” przy węźle).",
+   "if self.nodes[msg.receiver].alive:\n    delivered.append(self._set_message_status(msg, DELIVERED))\n    self._handle(msg)\nelse:\n    delivered.append(self._set_message_status(msg, DROPPED))"],
+  [3,3,"_handle(msg) — reguły algorytmu","src/tyran/backend/engine.py","162-182",
+   "Tu jest sam algorytm tyrana: co węzeł robi po otrzymaniu każdego typu komunikatu.",
+   "<b>ELECTION</b> od słabszego węzła: odeślij <code>OK</code> („żyję, przejmuję”) i sam zacznij elekcję do wyższych. <b>OK</b>: jeśli czekałem na odpowiedź (ELECTING), przechodzę w WAITING i czekam na ogłoszenie koordynatora. <b>COORDINATOR</b>: zapamiętuję nadawcę jako koordynatora, a jeśli sam mam wyższe id, odrzucam go i zaczynam własną elekcję. Odpowiedzi nie trafiają od razu do adresata. <code>_send</code> kolejkuje je na następny tick.",
+   "if msg.type is MessageType.ELECTION:\n    self._send(MessageType.OK, node.id, msg.sender)\n    if node.status in (NORMAL, COORDINATOR):\n        self._start_election(node)"],
+  [3,3,"_check_timeouts()","src/tyran/backend/engine.py","184-197, 215",
+   "W algorytmie milczenie też coś znaczy: brak odpowiedzi w czasie oznacza, że nikt wyższy nie żyje.",
+   "Dla węzłów po terminie (w kolejności rosnącego id): <b>ELECTING</b> bez OK znaczy, że wyższych węzłów nie ma, więc ten węzeł wygrywa i rozsyła <code>COORDINATOR</code> do wszystkich. <b>WAITING</b> bez COORDINATOR znaczy, że zwycięzca zniknął, więc elekcja jest ponawiana. Długość terminu to <code>timeout_ticks</code> z konfiguracji.",
+   "if node.status is NodeStatus.ELECTING:\n    self._become_coordinator(node)\nelif node.status is NodeStatus.WAITING:\n    self._start_election(node)"],
+  [3,2,"_result(delivered) → StepResult","src/tyran/backend/engine.py","216, 130-139",
+   "GUI potrzebuje wiedzieć nie tylko <i>jak wygląda świat po kroku</i>, ale też <i>co się właśnie wydarzyło</i>: do animacji kropek i do logu.",
+   "Pakuje wszystko w <code>StepResult</code>: <code>tick</code>, <code>delivered</code> (dostarczone teraz), <code>sent</code> (wysłane teraz), <code>events</code> (teksty do logu, np. „Węzeł 7 rozpoczyna elekcję”) i <code>state</code> (zdjęcie świata z <code>to_state()</code>, to samo co przy tworzeniu symulacji).",
+   "return StepResult(tick=self.tick, delivered=delivered, sent=list(self._sent),\n    events=list(self._new_events), state=self.to_state())",true],
+  [2,1,"200 OK + JSON","src/tyran/backend/api.py","64",
+   "Wynik musi opuścić proces jako tekst.",
+   "<code>response_model=StepResult</code> każe FastAPI zserializować wynik do JSON. Uvicorn odsyła go jako odpowiedź <code>200 OK</code> na to samo połączenie.",
+   '@app.post(".../step", response_model=StepResult)',true],
+  [1,0,"_parse(StepResult)","src/tyran/frontend/api_client.py","84, 64-70",
+   "Zamiana tekstu z powrotem na obiekt, który GUI umie obsłużyć, z kontrolą zgodności z umową.",
+   "<code>StepResult.model_validate(response.json())</code>. Po tym kroku GUI ma zwykły obiekt Pythona i HTTP przestaje mieć znaczenie.",
+   "return self._parse(StepResult, ...)",true],
+  [0,0,"_record(Action(\"step\"), result)","src/tyran/frontend/main_window.py","205, 123-130",
+   "Pokazać wynik użytkownikowi i zapamiętać go, żeby dało się cofnąć.",
+   "<code>timeline.append</code> dopisuje krok do historii („Krok wstecz” korzysta z niej bez pytania backendu). <code>log.add_step</code> dopisuje komunikaty do tabeli logu. <code>_show_state</code> odświeża graf i pasek statusu. <code>_play(step_animation(result))</code> zamienia <code>sent</code> na lecące kropki, a utracone komunikaty na „X” (<code>presenter.py:129</code>). Na końcu odświeża się panel logu.",
+   "self.timeline.append((action, result))\nself.log.add_step(result)\nself._show_state(result.state)\nself._play(step_animation(result))"],
+ ]},
 ];
 
-
-// ===================== STATE =====================
-let questions = [];
-let answered = {};   // qId -> 'correct' | 'wrong' | 'partial' | undefined
-let revealAllOn = false;
-
-function shuffle(arr) {
-  const a = [...arr];
-  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
-  return a;
-}
-
-function shuffleAll() {
-  answered = {};
-  revealAllOn = false;
-  document.getElementById('btn-revealall').textContent = '👁 Pokaż odpowiedzi';
-  questions = shuffle(RAW_QUESTIONS).map(q => ({
-    ...q,
-    opts: q.opts ? shuffle(q.opts) : undefined
-  }));
-
-  document.getElementById('q-count').textContent = questions.length;
-  document.getElementById('sc-total').textContent = questions.length;
-
-  render();
-  window.scrollTo({top:0, behavior:'smooth'});
-}
-
-// ===================== RENDER =====================
-const LETTERS = ['A','B','C','D','E'];
-
-function correctCountOf(q){ return q.opts ? q.opts.filter(o=>o.c).length : 0; }
-
-function render() {
-  const container = document.getElementById('main-container');
-  const scorePanel = document.getElementById('score-panel');
-  container.innerHTML = '';
-  container.appendChild(scorePanel);
-
-  questions.forEach((q) => {
-    const card = document.createElement('div');
-    card.className = 'q-card';
-    card.id = `q-${q.id}`;
-
-    const isText = q.inputType === 'text';
-    const isMultiField = q.inputType === 'multi';
-    const multiCorrect = q.opts && correctCountOf(q) > 1;
-
-    // Header
-    const qh = document.createElement('div');
-    qh.className = 'q-header';
-    qh.innerHTML = `
-      <span class="q-num">#${q.id}</span>
-      <span class="q-text">${q.text}</span>
-      ${multiCorrect ? '<span class="q-badge">wielokrotny</span>' : ''}
-    `;
-    card.appendChild(qh);
-
-    // Multi-correct note
-    if(multiCorrect){
-      const noteEl = document.createElement('div');
-      noteEl.className = 'q-note';
-      noteEl.textContent = `Zaznacz wszystkie poprawne (${correctCountOf(q)})`;
-      card.appendChild(noteEl);
-    }
-
-    // Image
-    if(q.img) {
-      const imgWrap = document.createElement('div');
-      imgWrap.className = 'q-image-wrap';
-      imgWrap.innerHTML = `
-        <div class="q-image-placeholder" id="img-ph-${q.id}">
-          <span>🖼️</span>
-          <div>Wstaw zdjęcie jako <strong>${q.img}</strong> w tym samym folderze co plik HTML</div>
-        </div>
-        <img id="img-${q.id}" src="${q.img}" alt="Zdjęcie do pytania ${q.id}"
-          style="display:none"
-          onload="document.getElementById('img-ph-${q.id}').style.display='none';this.style.display='block';"
-          onerror="this.style.display='none';document.getElementById('img-ph-${q.id}').style.display='flex';"
-        >
-      `;
-      card.appendChild(imgWrap);
-    }
-
-    // Options or text input
-    if(isMultiField) {
-      const wrap = document.createElement('div');
-      wrap.className = 'q-input-wrap';
-      let html = '';
-      q.fields.forEach((f, fi) => {
-        html += `<div class="multi-field-row"><span class="multi-field-label">${f.label}:</span><input type="text" id="mf-${q.id}-${fi}" placeholder="wpisz rozwinięcie…" class="multi-field-input"></div>`;
-      });
-      html += `<button class="btn-check-answer" onclick="revealMultiFields(${q.id})">👁 Pokaż poprawne odpowiedzi</button>`;
-      q.fields.forEach((f, fi) => {
-        html += `<div class="correct-answer-reveal" id="mrev-${q.id}-${fi}">✅ ${f.label}: ${f.correct}</div>`;
-      });
-      wrap.innerHTML = html;
-      card.appendChild(wrap);
-    } else if(isText) {
-      const wrap = document.createElement('div');
-      wrap.className = 'q-input-wrap';
-      wrap.innerHTML = `
-        <input type="text" id="inp-${q.id}" placeholder="Wpisz odpowiedź…">
-        <button class="btn-check-answer" onclick="revealTextAnswer(${q.id})">👁 Pokaż poprawną odpowiedź</button>
-        <div class="correct-answer-reveal" id="rev-${q.id}">
-          ✅ Poprawna odpowiedź: ${q.correctText}
-        </div>
-      `;
-      card.appendChild(wrap);
-    } else {
-      const optsWrap = document.createElement('div');
-      optsWrap.className = 'q-options';
-      optsWrap.id = `opts-${q.id}`;
-
-      q.opts.forEach((opt, oi) => {
-        const el = document.createElement('div');
-        el.className = 'opt';
-        el.id = `opt-${q.id}-${oi}`;
-        el.dataset.qid = q.id;
-        el.dataset.oi = oi;
-        el.dataset.correct = opt.c;
-        el.innerHTML = `
-          <span class="opt-letter">${LETTERS[oi]}</span>
-          <span class="opt-checkbox">
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-              <path d="M1.5 5l2.5 2.5 4.5-4" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </span>
-          <span class="opt-label">${opt.t}</span>
-        `;
-        el.addEventListener('click', () => handleClick(q.id, oi));
-        optsWrap.appendChild(el);
-      });
-      card.appendChild(optsWrap);
-    }
-
-    // Footer
-    const footer = document.createElement('div');
-    footer.className = 'q-footer';
-    const revealBtn = q.opts ? `<button class="btn-reveal-q" onclick="revealQ(${q.id})">👁 Odpowiedź</button>` : '';
-    footer.innerHTML = `
-      <span class="q-footer-note" id="fn-${q.id}"></span>
-      <span class="q-footer-actions">
-        ${revealBtn}
-        <button class="btn-reset-q" onclick="resetQ(${q.id})">↺ Reset</button>
-      </span>
-    `;
-    card.appendChild(footer);
-
-    container.appendChild(card);
-  });
-
-  updateScore();
-  updateProgress();
-}
-
-function handleClick(qid, oi) {
-  const q = questions.find(x=>x.id===qid);
-  if(!q || !q.opts) return;
-
-  const el = document.getElementById(`opt-${qid}-${oi}`);
-  el.classList.remove('reveal');
-  const isCorrect = q.opts[oi].c;
-  const isActive = el.classList.contains('correct') || el.classList.contains('incorrect');
-
-  if(isActive) {
-    el.classList.remove('correct','incorrect');
-    recomputeScore(qid);
-    return;
+/* ============================ renderowanie ============================ */
+function arrowRow(s, i, cols) {
+  const [a, b] = s, back = s[8] === true;
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const color = COLORS[cols[b][2]];
+  const centerOf = c => c * 25 + 12.5;
+  const mid = (centerOf(lo) + centerOf(hi)) / 2;
+  let line = "";
+  if (a !== b) {
+    const left = centerOf(lo), width = centerOf(hi) - centerOf(lo);
+    const dirLeft = a > b;
+    line = `<span class="ln" style="left:${left}%;width:${width}%"></span>` +
+      `<span class="head ${dirLeft ? "l" : "r"}" style="left:${dirLeft ? left : left + width}%;margin-left:${dirLeft ? "-1px" : "-9px"}"></span>`;
   }
-
-  if(isCorrect) {
-    el.classList.add('correct');
-  } else {
-    el.classList.add('incorrect');
-  }
-  recomputeScore(qid);
+  return `<div class="row ${back ? "back" : ""}" style="color:${color}" onclick="goCard(this,${i})">${line}` +
+    `<div class="pill" style="left:${mid}%"><b>${i + 1}.</b>${s[2]}</div></div>`;
+}
+function cardHtml(s, i, cols) {
+  const color = COLORS[cols[s[1]][2]];
+  return `<div class="card" id="c${i}" style="--cc:${color}"><h3>${i + 1}. ${s[2]}</h3>` +
+    `<div class="where">📄 <b>${s[3]}</b> · linia <b>${s[4]}</b></div><dl>` +
+    `<dt>Po co</dt><dd>${s[5]}</dd><dt>Co się dzieje</dt><dd>${s[6]}</dd>` +
+    `<dt>Kod</dt><dd><pre>${esc(s[7])}</pre></dd></dl></div>`;
+}
+function flowHtml(f, vi) {
+  const lanes = `<div class="lanes">` + f.cols.map(c => `<div style="color:${COLORS[c[2]]}">${c[0]}<small>${c[1]}</small></div>`).join("") + `</div>`;
+  return `<div class="intro">${f.intro}</div>${lanes}` +
+    f.steps.map((s, i) => arrowRow(s, i, f.cols)).join("") +
+    `<div class="cards"><h2>Opis każdego kroku</h2>` + f.steps.map((s, i) => cardHtml(s, i, f.cols)).join("") + `</div>`;
+}
+function goCard(row, i) {
+  const view = row.closest(".view"), card = view.querySelector("#c" + i);
+  card.scrollIntoView({behavior:"smooth", block:"start"});
+  card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400);
 }
 
-function recomputeScore(qid) {
-  const q = questions.find(x=>x.id===qid);
-  if(!q||!q.opts) return;
-
-  let anySelected = false;
-  let anyWrong = false;
-  let correctSelected = 0;
-  const totalCorrect = q.opts.filter(o=>o.c).length;
-
-  q.opts.forEach((opt,oi) => {
-    const el = document.getElementById(`opt-${qid}-${oi}`);
-    if(el.classList.contains('correct')) { correctSelected++; anySelected=true; }
-    if(el.classList.contains('incorrect')) { anyWrong=true; anySelected=true; }
-  });
-
-  const card = document.getElementById(`q-${qid}`);
-  const fn = document.getElementById(`fn-${qid}`);
-
-  if(!anySelected) {
-    card.classList.remove('all-correct');
-    fn.textContent = '';
-    fn.style.color = 'var(--text-dimmer)';
-    answered[qid] = undefined;
-  } else if(correctSelected === totalCorrect && !anyWrong) {
-    card.classList.add('all-correct');
-    fn.textContent = '✅ Wszystkie poprawne!';
-    fn.style.color = 'var(--green)';
-    answered[qid] = 'correct';
-  } else if(anyWrong) {
-    card.classList.remove('all-correct');
-    fn.textContent = '❌ Zaznaczono błędną odpowiedź';
-    fn.style.color = 'var(--red)';
-    answered[qid] = 'wrong';
-  } else {
-    card.classList.remove('all-correct');
-    fn.textContent = `✔ ${correctSelected} z ${totalCorrect} poprawnych`;
-    fn.style.color = 'var(--accent)';
-    answered[qid] = 'partial';
-  }
-  updateScore();
-  updateProgress();
+const MAP_ROWS = [
+ ["Nowa symulacja","create_simulation","POST /simulations","api.py:49","registry.create → Simulation() (engine.py:61)","Tworzy nowy „świat” z N węzłami."],
+ ["Krok ▶","step","POST /simulations/{id}/step","api.py:64","Simulation.step() (engine.py:199)","Jeden tick algorytmu."],
+ ["Auto ⏵","step (QTimer)","POST …/step, co N ms","api.py:64","Simulation.step()","Timer Qt (main_window.py:65-66) sam wywołuje „Krok” w kółko, aż elekcja się skończy."],
+ ["Do końca ⏭","run","POST …/run","api.py:68","Simulation.run() (engine.py:266)","Backend sam wykonuje wiele ticków w pętli i oddaje listę wyników naraz (jedno żądanie zamiast wielu)."],
+ ["Rozpocznij elekcję","start_election","POST …/election","api.py:72","trigger_election() (engine.py:241)","Wybrany lub losowy żywy węzeł „wykrywa awarię” i startuje elekcję."],
+ ["Zabij koordynatora / węzeł","kill_node","POST …/nodes/{id}/kill","api.py:78","kill() (engine.py:218)","Węzeł dostaje status DEAD. Komunikaty do niego będą przepadać."],
+ ["Przywróć węzeł","revive_node","POST …/nodes/{id}/revive","api.py:82","revive() (engine.py:229)","Węzeł wraca i od razu zaczyna elekcję."],
+ ["◀ Krok wstecz","— (bez żądania)","brak","brak","brak","GUI pokazuje zapisany wcześniej wynik z <code>timeline</code>. Jeśli po cofnięciu zrobisz nową akcję, GUI tworzy nową symulację z tym samym seedem i odtwarza akcje do tego miejsca (<code>_branch_here</code>, main_window.py:146)."],
+];
+function buildMap() {
+  return `<p class="hint">Wszystkie akcje idą tą samą drogą: przycisk → sygnał Qt → <code>MainWindow</code> → <code>_call</code> (main_window.py:88) / <code>_send</code> (:161) → <code>HttpApiClient</code> → HTTP → trasa FastAPI → <code>Simulation</code>. Różni się tylko adres i metoda silnika.</p>
+  <div class="box"><table><tr><th>Przycisk</th><th>Metoda klienta</th><th>Żądanie HTTP</th><th>Trasa</th><th>Silnik</th><th>Po co</th></tr>` +
+  MAP_ROWS.map(r => `<tr><td><b>${r[0]}</b></td><td><code>${r[1]}</code></td><td><code>${r[2]}</code></td><td class="n">${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td></tr>`).join("") + `</table></div>`;
+}
+function buildErrors() {
+  return `<p class="hint">Co się dzieje, gdy coś pójdzie nie tak.</p>
+  <div class="box"><table><tr><th>Sytuacja</th><th>Gdzie</th><th>Efekt</th></tr>
+  <tr><td>Backend nie odpowiada</td><td class="n">api_client.py:57-59</td><td>httpx rzuca wyjątek, a klient zamienia go na <code>ApiError(0, "Brak połączenia…")</code>.</td></tr>
+  <tr><td>Odpowiedź 4xx lub 5xx</td><td class="n">api_client.py:60-61</td><td><code>ApiError(status, detail)</code>, gdzie <code>detail</code> to tekst błędu z backendu.</td></tr>
+  <tr><td>Odpowiedź w złym kształcie</td><td class="n">api_client.py:64-70</td><td><code>ApiError</code> „Niepoprawna odpowiedź backendu”.</td></tr>
+  <tr><td>Nie ma takiej symulacji / węzła</td><td class="n">api.py:40-43</td><td>HTTP 404.</td></tr>
+  <tr><td>Niedozwolona akcja (np. zabicie martwego węzła)</td><td class="n">api.py:45-47</td><td>HTTP 409.</td></tr>
+  <tr><td>Złe dane w żądaniu (np. 3 węzły)</td><td class="n">pydantic w FastAPI</td><td>HTTP 422 przed wejściem do funkcji.</td></tr>
+  <tr><td>Co robi GUI</td><td class="n">main_window.py:88-95</td><td><code>_call</code> łapie <code>ApiError</code>, wyłącza tryb Auto i pokazuje komunikat w pasku statusu.</td></tr>
+  </table></div>`;
+}
+function buildGlossary() {
+  const G = [
+   ["Proces i wątek","Proces to uruchomiony program. Wątek to „ścieżka wykonywania” wewnątrz niego. Tu w jednym procesie działają dwa wątki: główny (GUI) i <code>tyran-backend</code> (serwer)."],
+   ["HTTP, żądanie, odpowiedź","Protokół, którym przeglądarki rozmawiają ze stronami. Tu rozmawiają nim dwie części programu. Żądanie ma metodę (<code>GET</code> pobierz, <code>POST</code> zrób coś, <code>DELETE</code> usuń) i adres. Odpowiedź ma kod (200 OK, 201 utworzono, 404 brak, 409 konflikt, 422 złe dane)."],
+   ["127.0.0.1 (localhost)","Adres „ten komputer”. Ruch nie wychodzi do internetu ani sieci domowej. Port to numer „drzwi” na tym adresie."],
+   ["JSON","Tekstowy zapis danych, np. <code>{\"tick\": 3, \"nodes\": [...]}</code>. Obiekty Pythona nie mogą iść przez sieć wprost, więc są zamieniane na JSON i z powrotem."],
+   ["uvicorn","Serwer HTTP: otwiera port, odbiera żądania i przekazuje je aplikacji."],
+   ["FastAPI","Biblioteka, w której opisano „adresy” backendu i funkcje do nich (<code>api.py</code>). Sprawdza dane wejściowe i zamienia wyniki na JSON."],
+   ["httpx","Biblioteka po stronie GUI, która wysyła żądania HTTP (odpowiednik przeglądarki bez okna)."],
+   ["pydantic i shared/models.py","Klasy danych z kontrolą typów (<code>SimulationConfig</code>, <code>SimulationState</code>, <code>StepResult</code>…). Są wspólne dla obu stron i stanowią „umowę” o kształcie danych (<code>docs/API.md</code>)."],
+   ["Sygnał i slot (Qt)","Mechanizm powiadamiania w GUI. Przycisk „ogłasza” sygnał (<code>emit</code>), a podłączona funkcja (slot) jest wtedy wywoływana."],
+   ["Tick","Jednostka logicznego czasu symulacji. Jeden krok = jeden tick. Komunikaty wysłane w ticku <i>t</i> docierają w <i>t+1</i>."],
+   ["Seed","Liczba inicjująca generator losowy. Ten sam seed i te same akcje dają dokładnie ten sam przebieg, więc symulację da się odtworzyć."],
+  ];
+  return `<div class="box"><table>` + G.map(g => `<tr><td><b>${g[0]}</b></td><td>${g[1]}</td></tr>`).join("") + `</table></div>`;
 }
 
-function resetQ(qid) {
-  const q = questions.find(x=>x.id===qid);
-  if(!q) return;
-  if(q.opts) {
-    q.opts.forEach((_,oi)=>{
-      const el = document.getElementById(`opt-${qid}-${oi}`);
-      if(el) el.classList.remove('correct','incorrect','reveal');
-    });
-  }
-  const card = document.getElementById(`q-${qid}`);
-  card.classList.remove('all-correct');
-  const fn = document.getElementById(`fn-${qid}`);
-  if(fn) { fn.textContent=''; }
-  answered[qid] = undefined;
-  updateScore();
-  updateProgress();
+const tabs = document.getElementById("tabs"), main = document.getElementById("main");
+const views = [];
+const pages = FLOWS.map((f, i) => ({name:f.name, html:flowHtml(f, i)}))
+  .concat([{name:"4. Mapa przycisków", html:buildMap()}, {name:"5. Błędy", html:buildErrors()}, {name:"6. Słowniczek", html:buildGlossary()}]);
+pages.forEach((p, i) => {
+  const b = document.createElement("button"); b.textContent = p.name; b.onclick = () => show(i); tabs.appendChild(b);
+  const v = document.createElement("div"); v.className = "view"; v.innerHTML = p.html; main.appendChild(v); views.push(v);
+});
+function show(i) {
+  [...tabs.children].forEach((b, j) => b.classList.toggle("on", i === j));
+  views.forEach((v, j) => v.classList.toggle("on", i === j));
+  window.scrollTo(0, 0);
 }
-
-// reveal correct answers for a single question (no scoring)
-function revealQ(qid) {
-  const q = questions.find(x=>x.id===qid);
-  if(!q||!q.opts) return;
-  q.opts.forEach((opt,oi)=>{
-    const el = document.getElementById(`opt-${qid}-${oi}`);
-    if(!el) return;
-    el.classList.remove('correct','incorrect');
-    if(opt.c) el.classList.add('reveal');
-    else el.classList.remove('reveal');
-  });
-  const fn = document.getElementById(`fn-${qid}`);
-  if(fn){ fn.textContent='👁 Pokazano poprawne odpowiedzi'; fn.style.color='var(--green)'; }
-}
-
-function toggleRevealAll(){
-  revealAllOn = !revealAllOn;
-  const btn = document.getElementById('btn-revealall');
-  if(revealAllOn){
-    btn.textContent = '🙈 Ukryj odpowiedzi';
-    questions.forEach(q=>{ if(q.opts) revealQ(q.id); });
-  } else {
-    btn.textContent = '👁 Pokaż odpowiedzi';
-    questions.forEach(q=>{
-      if(q.opts) q.opts.forEach((_,oi)=>{
-        const el=document.getElementById(`opt-${q.id}-${oi}`);
-        if(el) el.classList.remove('reveal');
-      });
-      const fn=document.getElementById(`fn-${q.id}`);
-      if(fn && !answered[q.id]){ fn.textContent=''; }
-    });
-  }
-}
-
-function revealTextAnswer(qid) {
-  const rev = document.getElementById(`rev-${qid}`);
-  if(rev) rev.classList.toggle('visible');
-}
-
-function revealMultiFields(qid) {
-  const q = questions.find(x=>x.id===qid);
-  if(!q||!q.fields) return;
-  q.fields.forEach((_,fi) => {
-    const rev = document.getElementById(`mrev-${qid}-${fi}`);
-    if(rev) rev.classList.toggle('visible');
-  });
-}
-
-function updateScore() {
-  let c=0,w=0,done=0;
-  Object.values(answered).forEach(v=>{
-    if(v==='correct'){c++;done++;}
-    else if(v==='wrong'){w++;done++;}
-    else if(v==='partial'){done++;}
-  });
-  document.getElementById('sc-correct').textContent = c;
-  document.getElementById('sc-wrong').textContent = w;
-  document.getElementById('sc-done').textContent = `${done} / ${questions.length}`;
-}
-
-function updateProgress() {
-  const done = Object.values(answered).filter(v=>v).length;
-  const pct = questions.length ? (done/questions.length*100) : 0;
-  document.getElementById('progress-bar').style.width = pct+'%';
-}
-
-// Init
-shuffleAll();
+show(0);
 </script>
 </body>
 </html>
