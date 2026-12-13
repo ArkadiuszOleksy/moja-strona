@@ -33,7 +33,10 @@
   .row .pill b { color:currentColor; margin-right:4px; }
   .row:hover .pill { background:#383e50; }
   .back .pill { border-style:dashed; }
-  .cards { margin-top:26px; }
+  .row.sel .pill { background:#3d4358; box-shadow:0 0 0 2px currentColor; }
+  .detail { margin-top:14px; }
+  .detail .card { margin:0; }
+  .cards { margin-top:30px; border-top:1px solid var(--line); padding-top:16px; }
   .cards h2 { font-size:17px; margin:0 0 4px; }
   .card { background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--cc,#888); border-radius:8px;
           padding:14px 18px; margin:14px 0; scroll-margin-top:12px; }
@@ -245,7 +248,7 @@ const FLOWS = [
 ];
 
 /* ============================ renderowanie ============================ */
-function arrowRow(s, i, cols) {
+function arrowRow(s, i, cols, vi) {
   const [a, b] = s, back = s[8] === true;
   const lo = Math.min(a, b), hi = Math.max(a, b);
   const color = COLORS[cols[b][2]];
@@ -258,12 +261,12 @@ function arrowRow(s, i, cols) {
     line = `<span class="ln" style="left:${left}%;width:${width}%"></span>` +
       `<span class="head ${dirLeft ? "l" : "r"}" style="left:${dirLeft ? left : left + width}%;margin-left:${dirLeft ? "-1px" : "-9px"}"></span>`;
   }
-  return `<div class="row ${back ? "back" : ""}" style="color:${color}" onclick="goCard(this,${i})">${line}` +
+  return `<div class="row ${back ? "back" : ""}" style="color:${color}" onclick="showDetail(this,${vi},${i})">${line}` +
     `<div class="pill" style="left:${mid}%"><b>${i + 1}.</b>${s[2]}</div></div>`;
 }
-function cardHtml(s, i, cols) {
+function cardHtml(s, i, cols, withId = true) {
   const color = COLORS[cols[s[1]][2]];
-  return `<div class="card" id="c${i}" style="--cc:${color}"><h3>${i + 1}. ${s[2]}</h3>` +
+  return `<div class="card" ${withId ? `id="c${i}"` : ""} style="--cc:${color}"><h3>${i + 1}. ${s[2]}</h3>` +
     `<div class="where">📄 <b>${s[3]}</b> · linia <b>${s[4]}</b></div><dl>` +
     `<dt>Po co</dt><dd>${s[5]}</dd><dt>Co się dzieje</dt><dd>${s[6]}</dd>` +
     `<dt>Kod</dt><dd><pre>${esc(s[7])}</pre></dd></dl></div>`;
@@ -271,13 +274,15 @@ function cardHtml(s, i, cols) {
 function flowHtml(f, vi) {
   const lanes = `<div class="lanes">` + f.cols.map(c => `<div style="color:${COLORS[c[2]]}">${c[0]}<small>${c[1]}</small></div>`).join("") + `</div>`;
   return `<div class="intro">${f.intro}</div>${lanes}` +
-    f.steps.map((s, i) => arrowRow(s, i, f.cols)).join("") +
-    `<div class="cards"><h2>Opis każdego kroku</h2>` + f.steps.map((s, i) => cardHtml(s, i, f.cols)).join("") + `</div>`;
+    f.steps.map((s, i) => arrowRow(s, i, f.cols, vi)).join("") +
+    `<div class="detail" data-flow="${vi}"><p class="hint" style="margin:0">👆 Kliknij dowolny krok na diagramie, a jego opis pojawi się tutaj.</p></div>` +
+    `<div class="cards"><h2>Pełna lista kroków — co i jak się dzieje</h2>` + f.steps.map((s, i) => cardHtml(s, i, f.cols)).join("") + `</div>`;
 }
-function goCard(row, i) {
-  const view = row.closest(".view"), card = view.querySelector("#c" + i);
-  card.scrollIntoView({behavior:"smooth", block:"start"});
-  card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1400);
+function showDetail(row, vi, i) {
+  const f = FLOWS[vi], view = row.closest(".view");
+  view.querySelectorAll(".row.sel").forEach(r => r.classList.remove("sel"));
+  row.classList.add("sel");
+  view.querySelector(".detail").innerHTML = cardHtml(f.steps[i], i, f.cols, false);
 }
 
 const MAP_ROWS = [
